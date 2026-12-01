@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Certificado de Esterilización {{ consecutivo }}</title>
+  <style>
+    @page {
+      size: letter portrait;
+      margin: 8mm 10mm;
+    }
+    * {
+      box-sizing: border-box;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    body {
+      margin: 0;
+      padding: 0;
+      background: #ffffff;
+      color: #000000;
+      font-family: Arial, Helvetica, sans-serif;
+    }
+    .certificate-sheet {
+      width: 100%;
+      margin: 0 auto;
+      font-size: 8pt;
+      line-height: 1.2;
+    }
+    /* Encabezado oficial 3 columnas: Logo | Título | Código/Versión/Fecha */
+    .header-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    .header-table td {
+      border: 1px solid #000;
+      padding: 0.8mm 1.5mm;
+      vertical-align: middle;
+      text-align: center;
+    }
+    .logo-cell {
+      width: 36mm;
+      padding: 1.2mm !important;
+    }
+    .logo-cell img {
+      max-width: 32mm;
+      max-height: 13mm;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      display: block;
+      margin: 0 auto;
+    }
+    .title-cell {
+      font-size: 12.5pt;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+    .control-cell {
+      width: 32mm;
+      font-size: 8pt;
+      font-weight: 700;
+      height: 5.2mm;
+    }
+    table {
+      width: 100%;
+      table-layout: fixed;
+      border-collapse: collapse;
+      text-align: center;
+    }
+    th, td {
+      border: 1px solid #000;
+      padding: 0.6mm 0.8mm;
+      word-wrap: break-word;
+      overflow-wrap: break-word;
+    }
+    .bg-gray { background-color: #bfbfbf; }
+    .bg-yellow { background-color: #fff200; }
+    .bg-inactive { background-color: #ffffff; }
+    .mt-15 { margin-top: 2.5mm; }
+    .mt-25 { margin-top: 2.5mm; }
+    .text-left { text-align: left; }
+    .font-bold { font-weight: 700; }
+    .font-semibold { font-weight: 600; }
+    .consecutivo-cell {
+      background-color: #fff200;
+      font-size: 8.5pt;
+      font-weight: 700;
+    }
+    .cliente-cell {
+      font-size: 8pt;
+      font-weight: 600;
+    }
+    .cliente-nit {
+      display: block;
+      font-size: 7pt;
+      font-weight: 400;
+      margin-top: 0.3mm;
+    }
+    .section-avoid {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .section-title {
+      border: 1px solid #000;
+      border-bottom: none;
+      background-color: #bfbfbf;
+      padding: 1mm 0;
+      margin: 0;
+      text-align: center;
+      font-size: 8pt;
+      font-weight: 700;
+    }
+    .tech-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      align-items: start;
+    }
+    .tech-col:first-child th,
+    .tech-col:first-child td,
+    .tech-col:first-child .tech-title {
+      border-right: 1px solid #000;
+    }
+    .tech-col:last-child .tech-title {
+      border-left: none;
+    }
+    .tech-col:last-child th:first-child,
+    .tech-col:last-child td:first-child {
+      border-left: none;
+    }
+    .tech-title {
+      border: 1px solid #000;
+      border-bottom: none;
+      padding: 1mm;
+      margin: 0;
+      text-align: center;
+      font-size: 7.5pt;
+      font-weight: 700;
+    }
+    .tech-table {
+      font-size: 7pt;
+    }
+    .tech-not-applicable {
+      background-image: linear-gradient(
+        to top right,
+        transparent calc(50% - 0.45px),
+        #595959 calc(50% - 0.45px) calc(50% + 0.45px),
+        transparent calc(50% + 0.45px)
+      );
+    }
+    .tech-table th,
+    .tech-table td {
+      padding: 0.5mm 0.6mm;
+    }
+    .spec-mark-cell {
+      width: 7mm;
+      font-weight: 700;
+      font-size: 7pt;
+    }
+    .materials-table,
+    .monitoring-table {
+      font-size: 7.5pt;
+    }
+    .materials-table tbody tr {
+      height: 6mm;
+      break-inside: avoid;
+    }
+    .materials-table tbody td {
+      padding-block: 0.25mm;
+      line-height: 1.07;
+    }
+    .materials-table tbody tr[aria-hidden="true"] {
+      height: 7mm;
+    }
+    .footer-box {
+      margin-top: 2.5mm;
+      display: grid;
+      grid-template-columns: 1fr 36mm;
+      border: 1px solid #000;
+    }
+    .sig-row-top {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+    .sig-row-bottom {
+      border-top: 1px solid #000;
+    }
+    .sig-cell {
+      min-height: 19mm;
+      padding: 0.6mm 2mm;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .sig-row-top .sig-cell:first-child {
+      border-right: 1px solid #000;
+    }
+    .sig-label {
+      margin: 0;
+      font-weight: 700;
+    }
+    .sig-space {
+      min-height: 8.5mm;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+    }
+    .signature-image {
+      display: block;
+      max-width: 40mm;
+      max-height: 8.5mm;
+      margin: 0 auto 0.4mm;
+      object-fit: contain;
+    }
+    .sig-name {
+      width: 85%;
+      margin: 0 auto;
+      padding-bottom: 0.4mm;
+      border-bottom: 1px solid #000;
+      font-size: 8pt;
+      font-weight: 600;
+      min-height: 3.2mm;
+    }
+    .sig-meta {
+      margin: 0.5mm 0 0 0;
+      font-size: 7.5pt;
+    }
+    .stamp-box {
+      border-left: 1px solid #000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5mm;
+    }
+    .stamp-box img {
+      max-width: 30mm;
+      max-height: 30mm;
+      object-fit: contain;
+    }
+    .watermark-anulado {
+      position: fixed;
+      top: 42%;
+      left: 50%;
+      transform: translate(-50%, -50%) rotate(-32deg);
+      border: 4px solid rgba(200, 30, 30, 0.72);
+      color: rgba(200, 30, 30, 0.72);
+      padding: 6mm 14mm;
+      text-align: center;
+      font-weight: 800;
+      z-index: 9999;
+      pointer-events: none;
+      background: rgba(255, 255, 255, 0.78);
+      border-radius: 4mm;
+    }
+    .watermark-anulado .wm-title {
+      font-size: 34pt;
+      letter-spacing: 3px;
+      line-height: 1;
+    }
+    .watermark-anulado .wm-motivo {
+      font-size: 9pt;
+      margin-top: 2mm;
+      font-weight: 700;
+      max-width: 130mm;
+      word-wrap: break-word;
+    }
+  </style>
+</head>
+<body>
+  {% if anulado_motivo %}
+  <div class="watermark-anulado">
+    <div class="wm-title">ANULADO</div>
+    <div class="wm-motivo">MOTIVO: {{ anulado_motivo }}</div>
+  </div>
+  {% endif %}
+  <article class="certificate-sheet" data-certificate-number="{{ consecutivo }}">
+    <!-- ENCABEZADO OFICIAL CON CONTROL DE FORMATO A LA DERECHA (R-AQ-09) -->
+    <table class="header-table">
+      <tbody>
+        <tr>
+          <td class="logo-cell" rowspan="3">
+            {% if logo_data_uri %}
+              <img src="{{ logo_data_uri }}" alt="Sterinova" />
+            {% else %}
+              <strong>STERINOVA</strong>
+            {% endif %}
+          </td>
+          <td class="title-cell" rowspan="3">CERTIFICADO DE ESTERILIZACIÓN</td>
+          <td class="control-cell">{{ control_formato.codigo }}</td>
+        </tr>
+        <tr>
+          <td class="control-cell">VERSION: {{ control_formato.version }}</td>
+        </tr>
+        <tr>
+          <td class="control-cell">{{ fecha_version_co }}</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <table class="mt-15">
+      <tbody>
+        <tr style="height: 8mm;">
+          <th class="bg-gray" style="width: 14%;">FECHA DE EMISIÓN</th>
+          <td style="width: 13%;">{{ fecha_emision_co }}</td>
+          <th class="bg-gray" style="width: 11%;">CLIENTE</th>
+          <td class="cliente-cell" style="width: 38%;">
+            {{ cliente.razon_social or "—" }}
+            {% if cliente.nit %}
+              <span class="cliente-nit">NIT: {{ cliente.nit }}</span>
+            {% endif %}
+          </td>
+          <th class="bg-gray" style="width: 13%;">CONSECUTIVO</th>
+          <td class="consecutivo-cell" style="width: 11%;">{{ consecutivo }}</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <table class="mt-25">
+      <colgroup>
+        <col style="width: 14%;" />
+        <col style="width: 7%;" />
+        <col style="width: 7%;" />
+        <col style="width: 9%;" />
+        <col style="width: 6%;" />
+        <col style="width: 7%;" />
+        <col style="width: 14%;" />
+        <col style="width: 10%;" />
+        <col style="width: 14%;" />
+        <col style="width: 12%;" />
+      </colgroup>
+      <tbody>
+        <tr style="height: 8mm;">
+          <th class="bg-gray">MÉTODO DE ESTERILIZACIÓN</th>
+          <td class="font-bold">{{ "EtO" if metodo == "ETO" else "VAPOR" }}</td>
+          <th class="bg-gray">EQUIPO</th>
+          <td>{{ ciclo_esterilizacion.equipo or "—" }}</td>
+          <th class="bg-gray">CICLO</th>
+          <td>{{ ciclo_esterilizacion.ciclo or "—" }}</td>
+          <th class="bg-gray">FECHA ESTERILIZACIÓN</th>
+          <td>{{ fecha_esterilizacion_co }}</td>
+          <th class="bg-gray">FECHA DE VENCIMIENTO</th>
+          <td>{{ fecha_vencimiento_co }}</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <table class="mt-15 materials-table">
+      <thead>
+        <tr class="bg-gray" style="height: 7mm;">
+          <th style="width: 24%;">DESCRIPCIÓN</th>
+          <th style="width: 13%;">REFERENCIA</th>
+          <th style="width: 11%;">LOTE</th>
+          <th style="width: 10%;">CANTIDAD</th>
+          <th style="width: 11%;">EMPAQUE</th>
+          <th style="width: 11%;">MUESTRAS DE RETENCIÓN</th>
+          <th style="width: 9%;">MUESTRAS CLIENTE</th>
+          <th style="width: 11%;">MUESTRAS LABORATORIO</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in materiales %}
+        <tr>
+          <td class="text-left">{{ item.descripcion or "N/A" }}</td>
+          <td>{{ item.referencia or "N/A" }}</td>
+          <td>{{ item.lote or "N/A" }}</td>
+          <td>{{ item.cantidad if item.cantidad != "" else "N/A" }}</td>
+          <td>{{ item.empaque or "N/A" }}</td>
+          <td>{{ item.muestras_retencion if item.muestras_retencion != "" else "N/A" }}</td>
+          <td>{{ item.muestras_cliente if item.muestras_cliente != "" else "N/A" }}</td>
+          <td>{{ item.muestras_laboratorio if item.muestras_laboratorio != "" else "N/A" }}</td>
+        </tr>
+        {% endfor %}
+        {% for _ in range(8 - materiales|length) %}
+        <tr aria-hidden="true">
+          <td></td><td></td><td></td><td></td>
+          <td></td><td></td><td></td><td></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <section class="mt-15 section-avoid">
+      <h2 class="section-title">INFORMACIÓN TÉCNICA DEL PROCESO</h2>
+      <div class="tech-grid">
+        {% for m_key, m_title in [("ETO", "ESTERILIZACIÓN CON ÓXIDO DE ETILENO EtO"), ("VAPOR", "ESTERILIZACIÓN CON VAPOR")] %}
+        {% set metodo_aplicado = metodo == m_key %}
+        <div class="tech-col">
+          <h3 class="tech-title {{ 'bg-yellow' if metodo_aplicado else 'bg-inactive' }}">
+            {{ m_title }}
+          </h3>
+          <table class="tech-table">
+            <colgroup>
+              <col style="width: 27%;" />
+              <col style="width: 8%;" />
+              <col style="width: 25%;" />
+              <col style="width: 18%;" />
+              <col style="width: 22%;" />
+            </colgroup>
+            <thead>
+              <tr class="bg-gray" style="height: 6mm;">
+                <th>PARÁMETROS</th>
+                <th colspan="2">ESPECIFICACIÓN</th>
+                <th>RESULTADO</th>
+                <th>CRITERIO DE ACEPTACIÓN</th>
+              </tr>
+            </thead>
+            <tbody{% if not metodo_aplicado %} class="tech-not-applicable"{% endif %}>
+              {% for row in informacion_tecnica.tablas[m_key] %}
+                {% set opciones = row.opciones if row.opciones else [row.especificacion] %}
+                {% set total_op = opciones|length %}
+                {% if total_op > 1 %}
+                  {% for op in opciones %}
+                  <tr style="height: 4.4mm;">
+                    {% if loop.first %}
+                    <th class="text-left font-semibold" rowspan="{{ total_op }}">
+                      {{ row.label|upper }}{% if row.unidad %} ({{ row.unidad }}){% endif %}
+                    </th>
+                    {% endif %}
+                    <td class="spec-mark-cell">
+                      {% if row.activo and row.seleccionada == op %}X{% elif metodo_aplicado and not row.activo %}N/A{% endif %}
+                    </td>
+                    <td>{{ op if row.activo else ("N/A" if metodo_aplicado else "") }}</td>
+                    {% if loop.first %}
+                    <td rowspan="{{ total_op }}">{{ row.resultado if metodo_aplicado else "" }}</td>
+                    <td class="font-bold" rowspan="{{ total_op }}">{{ row.criterio if metodo_aplicado else "" }}</td>
+                    {% endif %}
+                  </tr>
+                  {% endfor %}
+                {% else %}
+                  <tr style="height: 6mm;">
+                    <th class="text-left font-semibold">
+                      {{ row.label|upper }}{% if row.unidad %} ({{ row.unidad }}){% endif %}
+                    </th>
+                    <td colspan="2">{{ opciones[0] if row.activo else ("N/A" if metodo_aplicado else "") }}</td>
+                    <td>{{ row.resultado if metodo_aplicado else "" }}</td>
+                    <td class="font-bold">{{ row.criterio if metodo_aplicado else "" }}</td>
+                  </tr>
+                {% endif %}
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="mt-15 section-avoid">
+      <h2 class="section-title">MONITOREO DE ESTERILIZACIÓN</h2>
+      <table class="monitoring-table">
+        <colgroup>
+          <col style="width: 27%;" />
+          <col style="width: 13%;" />
+          <col style="width: 23%;" />
+          <col style="width: 21%;" />
+          <col style="width: 16%;" />
+        </colgroup>
+        <thead>
+          <tr class="bg-gray" style="height: 5.5mm;">
+            <th>PARÁMETRO</th>
+            <th>MÉTODO</th>
+            <th>ESPECIFICACIÓN</th>
+            <th>RESULTADO</th>
+            <th>CRITERIO ACEPTACIÓN</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr style="height: 5.8mm;">
+            <td>Control de Carga (Indicador Biológico)</td>
+            <td>Incubación</td>
+            <td>Crecimiento microbiano negativo</td>
+            <td>{{ ciclo_esterilizacion.control_biologico or "N/A" }}</td>
+            <td class="font-bold">{{ ciclo_esterilizacion.criterio_biologico or "CUMPLE" }}</td>
+          </tr>
+          <tr style="height: 5.8mm;">
+            <td>Control del paquete (Integrador Químico)</td>
+            <td>Exposición</td>
+            <td>Cambio de color</td>
+            <td>{{ ciclo_esterilizacion.control_quimico or "N/A" }}</td>
+            <td class="font-bold">{{ ciclo_esterilizacion.criterio_quimico or "CUMPLE" }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <footer class="footer-box section-avoid">
+      <div>
+        <div class="sig-row-top">
+          <div class="sig-cell">
+            <p class="sig-label">Elaborado por:</p>
+            <div class="sig-space">
+              {% if firmas_data_uri.get("elaborado_por") %}
+                <img class="signature-image" src="{{ firmas_data_uri.get('elaborado_por') }}" alt="Firma de quien elaboró" />
+              {% endif %}
+              <p class="sig-name">{{ elaborado_por.nombre or "" }}</p>
+            </div>
+            <p class="sig-meta">Cargo: {{ elaborado_por.cargo or "—" }}</p>
+          </div>
+          <div class="sig-cell">
+            <p class="sig-label">Verificado por:</p>
+            <div class="sig-space">
+              {% if firmas_data_uri.get("verificado_por") %}
+                <img class="signature-image" src="{{ firmas_data_uri.get('verificado_por') }}" alt="Firma de quien verificó" />
+              {% endif %}
+              <p class="sig-name">{{ verificado_por.nombre or "" }}</p>
+            </div>
+            <p class="sig-meta">Cargo: {{ verificado_por.cargo or "—" }}</p>
+          </div>
+        </div>
+        <div class="sig-row-bottom">
+          <div class="sig-cell">
+            <p class="sig-label">Aprobado por:</p>
+            <div class="sig-space">
+              {% if firmas_data_uri.get("aprobado_por") %}
+                <img class="signature-image" src="{{ firmas_data_uri.get('aprobado_por') }}" alt="Firma de quien aprobó" />
+              {% endif %}
+              <p class="sig-name">{{ aprobado_por.nombre or "" }}</p>
+            </div>
+            <p class="sig-meta">Cargo: {{ aprobado_por.cargo or "—" }}</p>
+            <p class="sig-meta">Fecha: {{ fecha_emision_co }}</p>
+          </div>
+        </div>
+      </div>
+      <div class="stamp-box">
+        {% if sello_data_uri %}
+          <img src="{{ sello_data_uri }}" alt="Sello de Aseguramiento de Calidad" />
+        {% endif %}
+      </div>
+    </footer>
+  </article>
+</body>
+</html>

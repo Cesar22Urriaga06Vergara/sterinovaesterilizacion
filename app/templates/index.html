@@ -1,0 +1,3074 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sterinova — Sistema de Certificación de Esterilización</title>
+  <link rel="icon" type="image/png" href="/static/sterinova_icon.png" />
+  <link href="/static/bootstrap.min.css" rel="stylesheet" />
+  <style>
+    :root {
+      --stn-navy-950: #071726;
+      --stn-navy-900: #0b2239;
+      --stn-navy-800: #113255;
+      --stn-navy-700: #1b4975;
+      --stn-teal-600: #007a8c;
+      --stn-teal-500: #0096ab;
+      --stn-coral-600: #d9383a;
+      --stn-bg: #eef2f6;
+      --stn-surface: #ffffff;
+      --stn-border: #d5dfe9;
+      --stn-text: #0f172a;
+      --stn-muted: #64748b;
+      --sidebar-width: 260px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background-color: var(--stn-bg);
+      color: var(--stn-text);
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+      font-size: 0.89rem;
+      overflow-x: hidden;
+    }
+
+    /* ================= LAYOUT ESTACIÓN DE TRABAJO ================= */
+    .app-shell {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* SIDEBAR CORPORATIVO AUTO-OCULTABLE (HOVER-EXPAND) */
+    .app-sidebar {
+      width: 66px;
+      flex-shrink: 0;
+      background: linear-gradient(180deg, var(--stn-navy-950) 0%, var(--stn-navy-900) 60%, #0d2844 100%);
+      color: #e2e8f0;
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid rgba(255, 255, 255, 0.08);
+      position: fixed;
+      left: 0;
+      top: 0;
+      height: 100vh;
+      z-index: 1040;
+      overflow: hidden;
+      transition: width 0.22s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.22s ease;
+    }
+
+    .app-sidebar:hover {
+      width: var(--sidebar-width);
+      box-shadow: 10px 0 32px rgba(7, 23, 38, 0.35);
+    }
+
+    .app-main {
+      margin-left: 66px;
+      width: calc(100% - 66px);
+      min-width: 0;
+    }
+
+    .sidebar-brand {
+      padding: 14px 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+      transition: padding 0.2s ease;
+    }
+
+    .app-sidebar:hover .sidebar-brand {
+      padding: 18px;
+    }
+
+    .brand-logo-card {
+      background: #ffffff;
+      border-radius: 10px;
+      padding: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+      min-height: 44px;
+      overflow: hidden;
+    }
+
+    .app-sidebar:hover .brand-logo-card {
+      padding: 8px 14px;
+    }
+
+    .brand-logo-card img {
+      max-height: 32px;
+      max-width: 100%;
+      width: auto;
+      object-fit: contain;
+    }
+
+    .brand-subtitle,
+    .sidebar-section-label,
+    .sidebar-doc-card {
+      opacity: 0;
+      max-height: 0;
+      overflow: hidden;
+      margin: 0 !important;
+      padding: 0 !important;
+      border-width: 0 !important;
+      pointer-events: none;
+      transition: opacity 0.18s ease, max-height 0.22s ease;
+      white-space: nowrap;
+    }
+
+    .app-sidebar:hover .brand-subtitle {
+      opacity: 1;
+      max-height: 28px;
+      margin-top: 10px !important;
+      pointer-events: auto;
+    }
+
+    .app-sidebar:hover .sidebar-section-label {
+      opacity: 1;
+      max-height: 28px;
+      padding: 6px 10px 4px !important;
+      pointer-events: auto;
+    }
+
+    .app-sidebar:hover .sidebar-doc-card {
+      opacity: 1;
+      max-height: 150px;
+      margin: 12px !important;
+      padding: 12px 14px !important;
+      border-width: 1px !important;
+      pointer-events: auto;
+    }
+
+    .sidebar-nav .nav-link {
+      white-space: nowrap;
+      overflow: hidden;
+    }
+
+    textarea.mat-autogrow {
+      resize: none;
+      overflow: hidden;
+      min-height: 31px;
+      line-height: 1.3;
+      padding-top: 0.28rem;
+      padding-bottom: 0.28rem;
+    }
+
+    .metric-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 12px 16px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+    .metric-card-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #64748b;
+      font-weight: 700;
+    }
+    .metric-card-value {
+      font-size: 1.45rem;
+      font-weight: 800;
+      color: #0f172a;
+      line-height: 1.2;
+      margin-top: 2px;
+    }
+    .metric-bar-track {
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .metric-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    .brand-subtitle {
+      margin-top: 10px;
+      font-size: 0.73rem;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: #94a3b8;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.2);
+    }
+
+    .sidebar-nav {
+      padding: 16px 12px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .sidebar-section-label {
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.9px;
+      color: #64748b;
+      font-weight: 700;
+      padding: 6px 10px 4px;
+    }
+
+    .sidebar-nav .nav-link {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      color: #cbd5e1;
+      font-weight: 600;
+      font-size: 0.86rem;
+      padding: 10px 13px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      transition: all 0.15s ease;
+      text-align: left;
+      width: 100%;
+      background: transparent;
+    }
+
+    .sidebar-nav .nav-link svg {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+      opacity: 0.85;
+    }
+
+    .sidebar-nav .nav-link:hover {
+      background: rgba(255, 255, 255, 0.07);
+      color: #ffffff;
+    }
+
+    .sidebar-nav .nav-link.active {
+      background: linear-gradient(90deg, var(--stn-teal-600) 0%, var(--stn-navy-700) 100%);
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.18);
+      box-shadow: 0 4px 12px rgba(0, 122, 140, 0.3);
+    }
+
+    /* Tarjeta Documento Controlado en Sidebar */
+    .sidebar-doc-card {
+      margin: 12px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      font-size: 0.77rem;
+    }
+
+    .sidebar-doc-card .doc-tag {
+      font-size: 0.66rem;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: #94a3b8;
+      font-weight: 700;
+    }
+
+    .sidebar-doc-card .doc-code {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: #fde047;
+      letter-spacing: 0.5px;
+      margin-top: 2px;
+    }
+
+    .sidebar-doc-card .doc-meta {
+      color: #cbd5e1;
+      font-size: 0.75rem;
+      margin-top: 2px;
+    }
+
+    /* CONTENIDO PRINCIPAL */
+    .app-main {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* BARRA EJECUTIVA SUPERIOR + KPIs (1 SOLA FILA LIMPIA) */
+    .topbar {
+      background: var(--stn-surface);
+      border-bottom: 1px solid var(--stn-border);
+      padding: 8px 24px;
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      position: sticky;
+      top: 0;
+      z-index: 1010;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+    }
+
+    .topbar-module-title {
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: var(--stn-navy-900);
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .topbar-module-title::before {
+      content: "";
+      display: inline-block;
+      width: 4px;
+      height: 18px;
+      border-radius: 2px;
+      background: var(--stn-teal-600);
+    }
+
+    .kpi-strip {
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .kpi-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #f8fafc;
+      border: 1px solid var(--stn-border);
+      border-radius: 8px;
+      padding: 4px 12px;
+      white-space: nowrap;
+    }
+
+    .kpi-pill .kpi-label {
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: var(--stn-muted);
+      font-weight: 700;
+    }
+
+    .kpi-pill .kpi-value {
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: var(--stn-navy-900);
+    }
+
+    .kpi-pill.kpi-highlight {
+      background: #fefce8;
+      border-color: #fde047;
+    }
+
+    .kpi-pill.kpi-highlight .kpi-value {
+      color: #854d0e;
+    }
+
+    .workspace-body {
+      padding: 20px 24px 32px;
+      flex: 1;
+    }
+
+    /* ================= TARJETAS Y CONTROLES CLÍNICOS ================= */
+    .card-section {
+      background: var(--stn-surface);
+      border: 1px solid var(--stn-border);
+      border-radius: 10px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
+      margin-bottom: 16px;
+    }
+
+    .card-section .card-header {
+      background: linear-gradient(90deg, #f8fafc 0%, #ffffff 100%);
+      border-bottom: 1px solid var(--stn-border);
+      padding: 11px 18px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      color: var(--stn-navy-900);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .card-section .card-body {
+      padding: 16px 18px;
+    }
+
+    .step-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 23px;
+      height: 23px;
+      border-radius: 6px;
+      background: var(--stn-navy-800);
+      color: #ffffff;
+      font-size: 0.76rem;
+      font-weight: 700;
+      margin-right: 9px;
+    }
+
+    .form-label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #334155;
+      margin-bottom: 0.28rem;
+    }
+
+    .form-control, .form-select {
+      border-color: #cbd5e1;
+      font-size: 0.86rem;
+      padding: 0.4rem 0.65rem;
+      border-radius: 6px;
+    }
+
+    .form-control:focus, .form-select:focus {
+      border-color: var(--stn-teal-600);
+      box-shadow: 0 0 0 3px rgba(0, 122, 140, 0.14);
+    }
+
+    .consecutivo-input {
+      background-color: #fef9c3;
+      border-color: #eab308;
+      color: #713f12;
+      font-weight: 800;
+      font-size: 0.94rem;
+      letter-spacing: 0.4px;
+    }
+
+    /* Selector Segmentado de Método (EtO vs VAPOR) */
+    .method-segmented {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: #f1f5f9;
+      padding: 3px;
+      border-radius: 7px;
+      border: 1px solid #cbd5e1;
+    }
+
+    .method-segmented button {
+      border: 0;
+      background: transparent;
+      padding: 6px 12px;
+      border-radius: 5px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #475569;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .method-segmented button.active-eto {
+      background: #eab308;
+      color: #0f172a;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+    }
+
+    .method-segmented button.active-vapor {
+      background: var(--stn-teal-600);
+      color: #ffffff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+    }
+
+    .badge-cumple { background-color: #15803d !important; color: #fff; font-weight: 700; }
+    .badge-nocumple { background-color: #b91c1c !important; color: #fff; font-weight: 700; }
+    .badge-na { background-color: #64748b !important; color: #fff; }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.78rem;
+    }
+
+    .firma-card {
+      border: 1px solid var(--stn-border);
+      border-radius: 8px;
+      padding: 12px;
+      background: #f8fafc;
+      height: 100%;
+    }
+
+    .firma-preview-box {
+      min-height: 52px;
+      border: 1px dashed #cbd5e1;
+      border-radius: 6px;
+      background: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px;
+      margin-top: 8px;
+    }
+
+    .firma-preview {
+      max-height: 44px;
+      max-width: 100%;
+      object-fit: contain;
+    }
+
+    .sello-preview {
+      max-height: 64px;
+      max-width: 64px;
+      object-fit: contain;
+    }
+
+    /* Barra de Acción al final del formulario (sin sobreponerse) */
+    .action-footer-card {
+      background: linear-gradient(90deg, #ffffff 0%, #f8fafc 100%);
+      border: 2px solid var(--stn-navy-800);
+      border-radius: 10px;
+      padding: 14px 20px;
+      box-shadow: 0 4px 12px rgba(11, 34, 57, 0.08);
+    }
+
+    .btn-corp-primary {
+      background: linear-gradient(135deg, var(--stn-navy-800) 0%, var(--stn-teal-600) 100%);
+      border: none;
+      color: #ffffff;
+    }
+
+    .btn-corp-primary:hover {
+      background: linear-gradient(135deg, var(--stn-navy-900) 0%, #006270 100%);
+      color: #ffffff;
+    }
+
+    .preview-frame-modal {
+      width: 100%;
+      height: 82vh;
+      border: 1px solid var(--stn-border);
+      border-radius: 6px;
+      background: #fff;
+    }
+    .suggest-wrap {
+      position: relative;
+    }
+    .suggest-dropdown {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      z-index: 1080;
+      max-height: 260px;
+      overflow-y: auto;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 0.45rem;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.14);
+      margin-top: 3px;
+    }
+    .suggest-dropdown.floating-mat {
+      position: fixed;
+      right: auto;
+      min-width: 360px;
+      max-width: 560px;
+      margin-top: 2px;
+    }
+    .suggest-item {
+      padding: 0.45rem 0.7rem;
+      cursor: pointer;
+      border-bottom: 1px solid #f1f5f9;
+      transition: background 0.12s ease;
+    }
+    .suggest-item:last-child {
+      border-bottom: none;
+    }
+    .suggest-item:hover,
+    .suggest-item.active {
+      background: #eff6ff;
+    }
+    .suggest-title {
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: #0f172a;
+      line-height: 1.25;
+    }
+    .suggest-meta {
+      font-size: 0.74rem;
+      color: #64748b;
+      margin-top: 1px;
+    }
+    .suggest-empty {
+      padding: 0.55rem 0.75rem;
+      font-size: 0.8rem;
+      color: #64748b;
+    }
+  </style>
+</head>
+<body data-modo-web="{{ 'si' if modo_web else 'no' }}" data-nube="{{ 'si' if nube else 'no' }}">
+  <div class="app-shell">
+    <!-- ==================== SIDEBAR CORPORATIVO ==================== -->
+    <aside class="app-sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-logo-card">
+          <img src="/static/Logo1.png" alt="Sterinova" />
+        </div>
+        <div class="brand-subtitle">
+          <span class="status-dot"></span>
+          <span>Aseguramiento de Calidad</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav nav flex-column" role="tablist">
+        <div class="sidebar-section-label">Operación</div>
+        <button class="nav-link active" id="tabNuevoBtn" data-bs-toggle="tab" data-bs-target="#tabNuevo" type="button" role="tab">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="12" y1="18" x2="12" y2="12"></line>
+            <line x1="9" y1="15" x2="15" y2="15"></line>
+          </svg>
+          <span>Emitir Certificado</span>
+        </button>
+
+        <button class="nav-link" id="tabHistorialBtn" data-bs-toggle="tab" data-bs-target="#tabHistorial" type="button" role="tab">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 8v4l3 3"></path>
+            <circle cx="12" cy="12" r="9"></circle>
+          </svg>
+          <span>Bitácora y Auditoría</span>
+        </button>
+
+        <div class="sidebar-section-label mt-3">Configuración y Maestros</div>
+        <button class="nav-link" id="tabClientesBtn" data-bs-toggle="tab" data-bs-target="#tabClientes" type="button" role="tab">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+            <circle cx="9" cy="7" r="4"></circle>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+          </svg>
+          <span>Directorio de Clientes</span>
+        </button>
+
+        <button class="nav-link" id="tabControlFormatoBtn" data-bs-toggle="tab" data-bs-target="#tabControlFormato" type="button" role="tab">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+          <span>Control de Formato</span>
+        </button>
+      </nav>
+
+      <!-- Ficha del Documento Controlado en Sidebar -->
+      <div class="sidebar-doc-card">
+        <div class="doc-tag">Documento Controlado ISO</div>
+        <div class="doc-code" id="headerFormatoCodigo">R-AQ-09</div>
+        <div class="doc-meta">
+          VERSIÓN: <strong class="text-white" id="headerFormatoVersion">05</strong>
+        </div>
+        <div class="doc-meta">
+          Vigente desde: <strong class="text-white" id="headerFormatoFecha">25/11/2024</strong>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ==================== ÁREA DE TRABAJO PRINCIPAL ==================== -->
+    <div class="app-main">
+      <!-- BARRA EJECUTIVA SUPERIOR CON KPIs (1 SOLA LÍNEA) -->
+      <header class="topbar">
+        <div class="topbar-module-title" id="topbarModuleTitle">Emisión de Certificados de Esterilización</div>
+
+        <div class="kpi-strip">
+          <div class="kpi-pill kpi-highlight">
+            <span class="kpi-label">Consecutivo:</span>
+            <span class="kpi-value" id="kpiConsecutivo">—</span>
+          </div>
+          <div class="kpi-pill">
+            <span class="kpi-label">Hoy:</span>
+            <span class="kpi-value" id="kpiHoy">0</span>
+          </div>
+          <div class="kpi-pill">
+            <span class="kpi-label">Auditoría:</span>
+            <span class="kpi-value" id="kpiTotal">0</span>
+          </div>
+          <div class="kpi-pill">
+            <span class="kpi-label">Clientes:</span>
+            <span class="kpi-value" id="kpiClientes">0</span>
+          </div>
+        </div>
+
+        <div class="d-flex align-items-center gap-2">
+          <input type="file" id="inputSubirExcelClientes" class="d-none" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" />
+          <button class="btn btn-sm btn-outline-dark fw-semibold text-nowrap" id="btnAbrirCarpetaSalida" type="button" title="Abrir carpeta local de PDFs y Auditoría en Windows" {% if modo_web %}hidden{% endif %}>
+            Carpeta de PDFs
+          </button>
+          <button class="btn btn-sm btn-outline-primary fw-semibold text-nowrap" id="btnRecargarExcel" type="button" title="Recargar datos desde clientes.xlsx">
+            Sincronizar
+          </button>
+        </div>
+      </header>
+
+      <!-- CUERPO DE MÓDULOS -->
+      <main class="workspace-body">
+        <div id="alertaGlobal"></div>
+
+        <div class="tab-content">
+          <!-- ==================== TAB 1: EMITIR CERTIFICADO (ANCHO COMPLETO LIMPIO) ==================== -->
+          <div class="tab-pane fade show active" id="tabNuevo">
+            <form id="formCertificado" autocomplete="off">
+              <!-- 1. Cliente y Consecutivo -->
+              <div class="card-section">
+                <div class="card-header">
+                  <div><span class="step-badge">1</span>Cliente, Destinatarios y Consecutivo</div>
+                  <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" id="btnLimpiarFormulario">
+                    Limpiar campos
+                  </button>
+                </div>
+                <div class="card-body">
+                  <div class="row g-3">
+                    <div class="col-md-2">
+                      <label class="form-label" for="consecutivo">Consecutivo</label>
+                      <input type="text" class="form-control consecutivo-input" id="consecutivo" readonly />
+                    </div>
+                    <div class="col-md-6 suggest-wrap">
+                      <label class="form-label" for="buscarClienteInput">Buscar cliente en directorio (escribe parte del nombre o NIT)</label>
+                      <input type="text" class="form-control" id="buscarClienteInput" placeholder="Ej: cli, abc, silgan, 900..." autocomplete="off" />
+                      <div class="suggest-dropdown d-none" id="dropdownClientes"></div>
+                    </div>
+                    <div class="col-md-4">
+                      <label class="form-label" for="cliente_nit">NIT / Identificación</label>
+                      <input type="text" class="form-control" id="cliente_nit" placeholder="Ej: 900123456-1" />
+                    </div>
+                    <div class="col-md-4">
+                      <label class="form-label" for="cliente_nombre">Razón Social / Cliente *</label>
+                      <input type="text" class="form-control fw-semibold" id="cliente_nombre" placeholder="Nombre oficial del cliente" required />
+                    </div>
+                    <div class="col-md-5">
+                      <label class="form-label" for="correo_destino">Correo(s) destino * <span class="text-muted fw-normal">(separar varios con ; o ,)</span></label>
+                      <input type="text" class="form-control" id="correo_destino" placeholder="calidad@cliente.com; direccion@cliente.com" />
+                    </div>
+                    <div class="col-md-3">
+                      <label class="form-label" for="correo_cc">Con copia (CC)</label>
+                      <input type="text" class="form-control" id="correo_cc" placeholder="opcional@cliente.com" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 2. Condiciones del Ciclo -->
+              <div class="card-section">
+                <div class="card-header">
+                  <div><span class="step-badge">2</span>Condiciones Generales del Ciclo de Esterilización</div>
+                </div>
+                <div class="card-body">
+                  <div class="row g-3 align-items-end">
+                    <div class="col-md-3">
+                      <label class="form-label">Método de Esterilización *</label>
+                      <input type="hidden" id="metodo" value="ETO" />
+                      <div class="method-segmented" role="group" aria-label="Método de Esterilización">
+                        <button type="button" id="btnMetodoEto" class="active-eto" data-metodo="ETO">Óxido Etileno (EtO)</button>
+                        <button type="button" id="btnMetodoVapor" data-metodo="VAPOR">Vapor</button>
+                      </div>
+                    </div>
+                    <div class="col-md-3">
+                      <label class="form-label" for="equipo">Equipo</label>
+                      <input type="text" class="form-control" id="equipo" list="equiposList" placeholder="Seleccione o escriba el equipo" />
+                      <datalist id="equiposList"></datalist>
+                    </div>
+                    <div class="col-md-2">
+                      <label class="form-label" for="ciclo">Ciclo N.°</label>
+                      <input type="text" class="form-control fw-semibold" id="ciclo" placeholder="Ej: 045" />
+                    </div>
+                    <div class="col-md-2">
+                      <label class="form-label" for="fecha_emision">Fecha de Emisión *</label>
+                      <input type="date" class="form-control" id="fecha_emision" required />
+                    </div>
+                    <div class="col-md-2">
+                      <label class="form-label" for="fecha_esterilizacion">Fecha Esterilización *</label>
+                      <input type="date" class="form-control" id="fecha_esterilizacion" required />
+                    </div>
+                    <div class="col-sm-6 col-lg-2">
+                      <label class="form-label" for="vigencia_meses">Vigencia en meses</label>
+                      <input type="number" class="form-control" id="vigencia_meses" min="1" step="1" placeholder="Ej: 3" />
+                    </div>
+                    <div class="col-sm-6 col-lg-3">
+                      <label class="form-label" for="fecha_vencimiento">Fecha de vencimiento *</label>
+                      <input type="date" class="form-control" id="fecha_vencimiento" max="9999-12-31" required aria-describedby="ayuda_vigencia" />
+                    </div>
+                    <div class="col-lg">
+                      <div class="d-flex flex-wrap gap-2" role="group" aria-label="Vigencias frecuentes">
+                        <button type="button" class="btn btn-outline-secondary" data-vigencia-meses="6">6 meses</button>
+                        <button type="button" class="btn btn-outline-secondary" data-vigencia-meses="12">1 año</button>
+                        <button type="button" class="btn btn-outline-secondary" data-vigencia-meses="24">2 años</button>
+                        <button type="button" class="btn btn-outline-secondary" data-vigencia-meses="36">3 años</button>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="form-text" id="ayuda_vigencia">Escribe los meses, usa un plazo frecuente o elige una fecha exacta.</div>
+                </div>
+              </div>
+
+              <!-- 3. Materiales Esterilizados -->
+              <div class="card-section">
+                <div class="card-header">
+                  <div>
+                    <span class="step-badge">3</span>Detalle de Materiales Esterilizados
+                    <span class="badge bg-info-subtle text-primary-emphasis border border-info-subtle ms-2 d-none" id="badgeMaterialesCliente"></span>
+                    <span class="small text-muted fw-normal ms-2">(Escribe en Descripción para autocompletar o pega desde Excel con <strong>Ctrl + V</strong>)</span>
+                  </div>
+                  <button class="btn btn-sm btn-corp-primary px-3" id="btnAgregarMaterial" type="button">
+                    + Agregar fila
+                  </button>
+                </div>
+                <div class="card-body p-3 table-responsive">
+                  <table class="table table-sm table-bordered align-middle mb-0" id="tablaMateriales">
+                    <thead class="table-light text-center small">
+                      <tr>
+                        <th style="width: 24%;">Descripción *</th>
+                        <th style="width: 11%;">Referencia</th>
+                        <th style="width: 11%;">Lote</th>
+                        <th style="width: 9%;">Cantidad</th>
+                        <th style="width: 12%;">Empaque</th>
+                        <th style="width: 9%;">M. Retención</th>
+                        <th style="width: 9%;">M. Cliente</th>
+                        <th style="width: 9%;">M. Laboratorio</th>
+                        <th style="width: 6%;">Quitar</th>
+                      </tr>
+                    </thead>
+                    <tbody></tbody>
+                  </table>
+                </div>
+              </div>
+
+              <!-- 4 y 5. Parámetros Técnicos y Monitoreo -->
+              <div class="row g-3 mb-3">
+                <div class="col-lg-7">
+                  <div class="card-section h-100 mb-0">
+                    <div class="card-header">
+                      <div>
+                        <span class="step-badge">4</span>Información Técnica del Proceso (<span id="lblMetodoTecnico">Óxido de Etileno EtO</span>)
+                      </div>
+                      <span class="badge bg-light text-secondary border">Se marca [ X ] en el documento oficial</span>
+                    </div>
+                    <div class="card-body p-3 table-responsive">
+                      <table class="table table-sm table-bordered align-middle mb-0">
+                        <thead class="table-light small">
+                          <tr>
+                            <th style="width: 30%;">Parámetro</th>
+                            <th style="width: 36%;">Especificación</th>
+                            <th style="width: 18%;">Resultado</th>
+                            <th style="width: 16%;" class="text-center">Criterio</th>
+                          </tr>
+                        </thead>
+                        <tbody id="tbodyParametros"></tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="col-lg-5">
+                  <div class="card-section h-100 mb-0">
+                    <div class="card-header">
+                      <div><span class="step-badge">5</span>Monitoreo de Esterilización y Sello</div>
+                    </div>
+                    <div class="card-body">
+                      <div class="mb-3">
+                        <label class="form-label" for="control_biologico">Control de Carga (Indicador Biológico — Incubación)</label>
+                        <div class="input-group input-group-sm">
+                          <input type="text" class="form-control" id="control_biologico" value="NO SE OBSERVA CRECIMIENTO" />
+                          <select class="form-select fw-bold" id="criterio_biologico" style="max-width: 125px;">
+                            <option value="CUMPLE">CUMPLE</option>
+                            <option value="NO CUMPLE">NO CUMPLE</option>
+                          </select>
+                        </div>
+                      </div>
+                      <div class="mb-3">
+                        <label class="form-label" for="control_quimico">Control del Paquete (Integrador Químico — Exposición)</label>
+                        <div class="input-group input-group-sm">
+                          <input type="text" class="form-control" id="control_quimico" value="CAMBIO DE COLOR" />
+                          <select class="form-select fw-bold" id="criterio_quimico" style="max-width: 125px;">
+                            <option value="CUMPLE">CUMPLE</option>
+                            <option value="NO CUMPLE">NO CUMPLE</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      <div class="d-flex align-items-center justify-content-between gap-3 p-2 rounded border bg-light">
+                        <div>
+                          <div class="form-check form-switch mb-1">
+                            <input class="form-check-input" type="checkbox" id="incluir_sello" checked />
+                            <label class="form-check-label fw-semibold small" for="incluir_sello">
+                              Estampar Sello de Aseguramiento de Calidad
+                            </label>
+                          </div>
+                          <div class="small text-muted" style="font-size: 0.75rem;" id="selloEstadoTexto">Sello oficial activo</div>
+                          <div class="mt-2 d-flex gap-2 align-items-center">
+                            <label class="btn btn-outline-secondary btn-sm py-0 px-2{% if not carga_sello %} d-none{% endif %}" style="font-size: 0.75rem;" for="selloInputArchivo">
+                              Cambiar imagen de sello…
+                            </label>
+                            <input type="file" id="selloInputArchivo" class="d-none" accept="image/png,image/jpeg" />
+                            <button type="button" class="btn btn-sm btn-link text-danger p-0" style="font-size: 0.75rem;" id="btnRestaurarSello" hidden>
+                              Restaurar por defecto
+                            </button>
+                          </div>
+                        </div>
+                        <img id="selloPreviewImg" src="/static/sello-aseguramiento-calidad.png" alt="Sello Calidad" class="sello-preview border rounded bg-white p-1" />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 6. Firmas -->
+              <div class="card-section">
+                <div class="card-header">
+                  <div><span class="step-badge">6</span>Firmas y Responsables de Calidad</div>
+                  <span class="small text-muted fw-normal">{% if nube %}Los nombres y cargos quedan registrados con el certificado{% else %}Se incrustan en el PDF y quedan respaldadas en auditoría{% endif %}</span>
+                </div>
+                <div class="card-body">
+                  <div class="row g-3">
+                    <div class="col-md-4">
+                      <div class="firma-card">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                          <span class="fw-bold small text-uppercase text-secondary">Elaborado por</span>
+                          <button type="button" class="btn btn-sm btn-link text-danger p-0 small btn-quitar-firma" data-rol="elaborado_por" id="btnQuitarFirmaElaborado" hidden>Quitar firma</button>
+                        </div>
+                        <input type="text" class="form-control form-control-sm mb-2" id="elaborado_nombre" placeholder="Nombre completo" />
+                        <input type="text" class="form-control form-control-sm mb-2" id="elaborado_cargo" placeholder="Cargo" />
+                        <input class="form-control form-control-sm firma-input" id="firmaInputElaborado" data-rol="elaborado_por" type="file" accept="image/png,image/jpeg" />
+                        <div class="firma-preview-box">
+                          <img class="firma-preview" id="firmaPreviewElaborado" alt="Firma Elaborado" hidden />
+                          <span class="small text-muted" id="firmaEstadoElaborado">Sin imagen de firma</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="col-md-4">
+                      <div class="firma-card">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                          <span class="fw-bold small text-uppercase text-secondary">Verificado por</span>
+                          <button type="button" class="btn btn-sm btn-link text-danger p-0 small btn-quitar-firma" data-rol="verificado_por" id="btnQuitarFirmaVerificado" hidden>Quitar firma</button>
+                        </div>
+                        <input type="text" class="form-control form-control-sm mb-2" id="verificado_nombre" placeholder="Nombre completo" />
+                        <input type="text" class="form-control form-control-sm mb-2" id="verificado_cargo" placeholder="Cargo" />
+                        <input class="form-control form-control-sm firma-input" id="firmaInputVerificado" data-rol="verificado_por" type="file" accept="image/png,image/jpeg" />
+                        <div class="firma-preview-box">
+                          <img class="firma-preview" id="firmaPreviewVerificado" alt="Firma Verificado" hidden />
+                          <span class="small text-muted" id="firmaEstadoVerificado">Sin imagen de firma</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="col-md-4">
+                      <div class="firma-card">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                          <span class="fw-bold small text-uppercase text-secondary">Aprobado por</span>
+                          <button type="button" class="btn btn-sm btn-link text-danger p-0 small btn-quitar-firma" data-rol="aprobado_por" id="btnQuitarFirmaAprobado" hidden>Quitar firma</button>
+                        </div>
+                        <input type="text" class="form-control form-control-sm mb-2" id="aprobado_nombre" placeholder="Nombre completo" />
+                        <input type="text" class="form-control form-control-sm mb-2" id="aprobado_cargo" placeholder="Cargo" />
+                        <input class="form-control form-control-sm firma-input" id="firmaInputAprobado" data-rol="aprobado_por" type="file" accept="image/png,image/jpeg" />
+                        <div class="firma-preview-box">
+                          <img class="firma-preview" id="firmaPreviewAprobado" alt="Firma Aprobado" hidden />
+                          <span class="small text-muted" id="firmaEstadoAprobado">Sin imagen de firma</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="action-footer-card d-flex flex-wrap align-items-center justify-content-end gap-2">
+                {% if modo_web %}
+                <span class="small text-muted me-auto">Piloto web · Datos de prueba · Correo desactivado</span>
+                {% endif %}
+                <button class="btn btn-outline-dark fw-semibold px-3" id="btnPreview" type="button">
+                  Vista previa
+                </button>
+                <button class="btn btn-outline-secondary fw-semibold px-3" id="btnSoloGuardarPdf" type="submit" value="solo_guardar">
+                  {{ 'Emitir certificado' if nube else 'Solo generar PDF' }}
+                </button>
+                <button class="btn btn-corp-primary fw-bold px-4" id="btnGuardarBorrador" type="submit" value="outlook_borrador" {% if modo_web %}hidden{% endif %}>
+                  Guardar borrador
+                </button>
+                <button class="btn btn-outline-dark fw-semibold px-4" id="btnEnviarDirecto" type="submit" value="outlook_enviar" {% if modo_web %}hidden{% endif %}>
+                  Enviar directamente
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- ==================== TAB 2: BITÁCORA Y AUDITORÍA ==================== -->
+          <div class="tab-pane fade" id="tabHistorial">
+            <!-- PANEL DINÁMICO DE MÉTRICAS DE AUDITORÍA -->
+            <div class="row g-3 mb-3" id="panelMetricasAuditoria">
+              <div class="col-6 col-md-3">
+                <div class="metric-card">
+                  <div class="metric-card-label">Registros (Vista)</div>
+                  <div class="metric-card-value" id="metTotal">0</div>
+                  <div class="small text-muted" id="metSubTotal">Total en auditoría</div>
+                </div>
+              </div>
+              <div class="col-6 col-md-3">
+                <div class="metric-card">
+                  <div class="metric-card-label">Emitidos Vigentes</div>
+                  <div class="metric-card-value text-success" id="metEmitidos">0</div>
+                  <div class="small text-muted" id="metTasaEmitidos">0% del filtro</div>
+                </div>
+              </div>
+              <div class="col-6 col-md-3">
+                <div class="metric-card">
+                  <div class="metric-card-label">Anulados</div>
+                  <div class="metric-card-value text-danger" id="metAnulados">0</div>
+                  <div class="small text-muted">Identificados en el documento</div>
+                </div>
+              </div>
+              <div class="col-6 col-md-3">
+                <div class="metric-card">
+                  <div class="metric-card-label">Despachados (Correo)</div>
+                  <div class="metric-card-value text-primary" id="metEnviados">0</div>
+                  <div class="small text-muted" id="metDetalleCorreo">Borradores / Pendientes</div>
+                </div>
+              </div>
+              <div class="col-md-5">
+                <div class="metric-card h-100">
+                  <div class="metric-card-label mb-2">Distribución por Método (EtO vs Vapor)</div>
+                  <div id="chartMetodosAuditoria" class="small text-muted">Sin datos en el filtro actual</div>
+                </div>
+              </div>
+              <div class="col-md-7">
+                <div class="metric-card h-100">
+                  <div class="metric-card-label mb-2">Top Clientes (en la vista actual)</div>
+                  <div id="chartTopClientesAuditoria" class="small text-muted">Sin datos en el filtro actual</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card-section">
+              <div class="card-header flex-wrap gap-2">
+                <div>
+                  <span>Bitácora Oficial de Certificados Emitidos — Trazabilidad SHA-256</span>
+                  <div class="small text-muted fw-normal" id="lblRutasAuditoria">Respaldo automático en base de datos local y libro Excel de auditoría</div>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                  <button class="btn btn-sm btn-corp-primary" id="btnDescargarExcelAuditoria" type="button">
+                    Descargar Registro_Auditoria.xlsx
+                  </button>
+                  <button class="btn btn-sm btn-outline-dark" id="btnAbrirCarpetaAuditoria" type="button" {% if modo_web %}hidden{% endif %}>
+                    Abrir carpeta en Windows
+                  </button>
+                  <button class="btn btn-sm btn-outline-secondary" id="btnRefrescarHistorial" type="button">
+                    Actualizar
+                  </button>
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="row g-2 align-items-end mb-3">
+                  <div class="col-md-4">
+                    <label class="form-label mb-1" for="buscarHistorial">Buscar por cliente o consecutivo</label>
+                    <input type="search" class="form-control form-control-sm" id="buscarHistorial" placeholder="Ej: CLÍNICA o CERT-0001" autocomplete="off" />
+                  </div>
+                  <div class="col-md-2">
+                    <label class="form-label mb-1" for="filtroMetodoHistorial">Método</label>
+                    <select class="form-select form-select-sm" id="filtroMetodoHistorial">
+                      <option value="">Todos</option>
+                      <option value="ETO">EtO</option>
+                      <option value="VAPOR">VAPOR</option>
+                    </select>
+                  </div>
+                  <div class="col-md-2">
+                    <label class="form-label mb-1" for="filtroEstadoHistorial">Estado</label>
+                    <select class="form-select form-select-sm" id="filtroEstadoHistorial">
+                      <option value="">Todos</option>
+                      <option value="EMITIDO">EMITIDO</option>
+                      <option value="ANULADO">ANULADO</option>
+                    </select>
+                  </div>
+                  <div class="col-md-2">
+                    <label class="form-label mb-1" for="filtroDesdeHistorial">Desde</label>
+                    <input type="date" class="form-control form-control-sm" id="filtroDesdeHistorial" />
+                  </div>
+                  <div class="col-md-2">
+                    <label class="form-label mb-1" for="filtroHastaHistorial">Hasta</label>
+                    <input type="date" class="form-control form-control-sm" id="filtroHastaHistorial" />
+                  </div>
+                </div>
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                  <div class="small text-muted fw-semibold" id="lblConteoHistorial" aria-live="polite"></div>
+                  <button type="button" class="btn btn-sm btn-link text-secondary p-0 small" id="btnLimpiarFiltrosHistorial">Limpiar filtros</button>
+                </div>
+                <div class="table-responsive">
+                  <table class="table table-hover table-sm align-middle mb-0">
+                    <thead class="table-light small">
+                      <tr>
+                        <th style="width: 11%;">Consecutivo</th>
+                        <th style="width: 10%;">Emisión</th>
+                        <th style="width: 25%;">Cliente / Destinatario</th>
+                        <th style="width: 14%;">Método / Ciclo</th>
+                        <th style="width: 10%;">Formato</th>
+                        <th style="width: 13%;">Estado / Despacho</th>
+                        <th style="width: 17%;" class="text-end">Acciones</th>
+                      </tr>
+                    </thead>
+                    <tbody id="tbodyHistorial"></tbody>
+                  </table>
+                </div>
+                <div class="d-flex justify-content-between align-items-center gap-2 mt-3">
+                  <span class="small text-muted" id="lblPaginaHistorial" aria-live="polite"></span>
+                  <div class="btn-group btn-group-sm" role="group">
+                    <button class="btn btn-outline-secondary" id="btnPaginaAnterior" type="button">Anterior</button>
+                    <button class="btn btn-outline-secondary" id="btnPaginaSiguiente" type="button">Siguiente</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ==================== TAB 3: CLIENTES ==================== -->
+          <div class="tab-pane fade" id="tabClientes">
+            <div id="alertaClientes" aria-live="polite"></div>
+
+            <!-- BLOQUE SUPERIOR HORIZONTAL: REGISTRAR / EDITAR CLIENTE Y SUS MATERIALES -->
+            <div class="card-section mb-3" id="cardEditorCliente">
+              <div class="card-header">
+                <div>
+                  <span id="tituloFormCliente">Registrar Cliente y Materiales</span>
+                  <span class="small text-muted fw-normal ms-2">(Se sincroniza directamente con <code>datos/clientes.xlsx</code>)</span>
+                </div>
+                <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" id="btnCancelarEdicionCliente" hidden>Cancelar edición</button>
+              </div>
+              <div class="card-body">
+                <form id="formClienteLocal" autocomplete="off">
+                  <input type="hidden" id="clienteEditId" value="" />
+                  <div class="row g-2 align-items-end">
+                    <div class="col-md-4">
+                      <label class="form-label" for="nuevoClienteNombre">Razón social *</label>
+                      <input class="form-control form-control-sm" id="nuevoClienteNombre" maxlength="180" required placeholder="Nombre oficial del cliente" />
+                    </div>
+                    <div class="col-md-2">
+                      <label class="form-label" for="nuevoClienteNit">NIT</label>
+                      <input class="form-control form-control-sm" id="nuevoClienteNit" maxlength="40" placeholder="900123456-1" />
+                    </div>
+                    <div class="col-md-3">
+                      <label class="form-label" for="nuevoClienteCorreo">Correo principal</label>
+                      <input class="form-control form-control-sm" id="nuevoClienteCorreo" placeholder="calidad@cliente.com" />
+                    </div>
+                    <div class="col-md-3">
+                      <label class="form-label" for="nuevoClienteCc">Correos con copia (CC)</label>
+                      <input class="form-control form-control-sm" id="nuevoClienteCc" placeholder="opcional@cliente.com" />
+                    </div>
+                  </div>
+
+                  <!-- Materiales del cliente (editables) -->
+                  <div class="mt-3 pt-2 border-top">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                      <span class="small fw-semibold text-dark">
+                        Materiales del cliente (Descripción, Referencia y Empaque)
+                        <span class="text-muted fw-normal" id="lblConteoMatEditor"></span>
+                      </span>
+                      <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" id="btnAgregarMatCliente">
+                          + Agregar material
+                        </button>
+                        <button class="btn btn-sm btn-corp-primary px-3 fw-semibold" id="btnGuardarCliente" type="submit">
+                          Guardar cliente
+                        </button>
+                      </div>
+                    </div>
+                    <div class="table-responsive" style="max-height: 220px; overflow-y: auto;">
+                      <table class="table table-sm table-bordered align-middle mb-0" id="tablaMatClienteEditor">
+                        <thead class="table-light small">
+                          <tr>
+                            <th style="width: 44%;">Descripción</th>
+                            <th style="width: 22%;">Referencia</th>
+                            <th style="width: 28%;">Empaque</th>
+                            <th style="width: 6%;" class="text-center">Quitar</th>
+                          </tr>
+                        </thead>
+                        <tbody id="tbodyMatClienteEditor"></tbody>
+                      </table>
+                    </div>
+                  </div>
+                </form>
+              </div>
+            </div>
+
+            <!-- BLOQUE INFERIOR ANCHO COMPLETO: DIRECTORIO UNIFICADO DE CLIENTES -->
+            <div class="card-section">
+              <div class="card-header flex-wrap gap-2">
+                <div>
+                  <span>Directorio Unificado de Clientes</span>
+                  <div class="small text-muted fw-normal" id="lblConteoClientes"></div>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                  <label class="btn btn-sm btn-corp-primary mb-0" for="inputSubirExcelClientes">
+                    Importar / Subir Excel (.xlsx / .csv)
+                  </label>
+                  <button class="btn btn-sm btn-outline-dark" id="btnDescargarExcelClientes" type="button">
+                    Descargar Base Clientes (.xlsx)
+                  </button>
+                  <button class="btn btn-sm btn-outline-secondary" id="btnAbrirCarpetaDatos" type="button" {% if modo_web %}hidden{% endif %}>
+                    Abrir carpeta datos/
+                  </button>
+                  <button class="btn btn-sm btn-outline-secondary" id="btnActualizarClientes" type="button">
+                    Actualizar
+                  </button>
+                </div>
+              </div>
+              <div class="card-body">
+                <input type="search" class="form-control form-control-sm mb-3" id="buscarClientes" placeholder="Buscar por razón social, NIT, correo o material…" autocomplete="off" />
+                <div class="table-responsive">
+                  <table class="table table-hover table-sm align-middle mb-0">
+                    <thead class="table-light small">
+                      <tr>
+                        <th style="width: 22%;">Razón social</th>
+                        <th style="width: 11%;">NIT</th>
+                        <th style="width: 16%;">Correo principal</th>
+                        <th style="width: 12%;">Correos CC</th>
+                        <th style="width: 23%;">Materiales (Descripción · Ref · Empaque)</th>
+                        <th style="width: 6%;">Origen</th>
+                        <th style="width: 10%;" class="text-end">Acciones</th>
+                      </tr>
+                    </thead>
+                    <tbody id="tbodyClientes"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ==================== TAB 4: CONTROL DE FORMATO Y PARÁMETROS ==================== -->
+          <div class="tab-pane fade" id="tabControlFormato">
+            <div id="alertaControlFormato" aria-live="polite"></div>
+
+            <!-- BLOQUE 1: VERSIONAMIENTO DEL FORMATO OFICIAL (ANCHO COMPLETO, 2 COLUMNAS INTERNAS) -->
+            <div class="card-section">
+              <div class="card-header">
+                <span>1. Versionamiento del Formato Oficial (Encabezado PDF)</span>
+                <span class="badge bg-light text-dark border">Control Documental ISO · Auditoría</span>
+              </div>
+              <div class="card-body">
+                <div class="row g-4 align-items-start">
+                  <div class="col-lg-5">
+                    <p class="small text-muted mb-2">
+                      Controla el recuadro superior derecho del PDF (<strong>R-AQ-09 / VERSION: 05 / 25/11/2024</strong>). Cada actualización registra una nueva revisión sin alterar los certificados anteriores.
+                    </p>
+                    <form id="formControlFormato">
+                      <div class="row g-2">
+                        <div class="col-md-4">
+                          <label class="form-label" for="formatoCodigo">Código *</label>
+                          <input class="form-control fw-bold" id="formatoCodigo" maxlength="40" required />
+                        </div>
+                        <div class="col-md-3">
+                          <label class="form-label" for="formatoVersion">Versión *</label>
+                          <input class="form-control fw-bold" id="formatoVersion" maxlength="20" required />
+                        </div>
+                        <div class="col-md-5">
+                          <label class="form-label" for="formatoFecha">Fecha versión *</label>
+                          <input class="form-control" id="formatoFecha" type="date" required />
+                        </div>
+                      </div>
+                      <button class="btn btn-corp-primary mt-3 w-100 fw-semibold" id="btnGuardarFormato" type="submit">
+                        Registrar Nueva Revisión del Formato
+                      </button>
+                    </form>
+                    <form id="formConsecutivo" class="mt-4 pt-3 border-top">
+                      <label class="form-label fw-bold" for="proximoConsecutivo">Próximo consecutivo a emitir</label>
+                      <p id="ayudaConsecutivo" class="small text-muted mb-2">
+                        Escribe el código completo del próximo certificado, por ejemplo 0014, LG-014 o ABC.
+                      </p>
+                      <div class="input-group">
+                        <input class="form-control" id="proximoConsecutivo" type="text"
+                               maxlength="48" aria-describedby="ayudaConsecutivo" required />
+                        <button class="btn btn-outline-dark" type="submit">Guardar consecutivo</button>
+                      </div>
+                    </form>
+                  </div>
+
+                  <div class="col-lg-7">
+                    <h6 class="fw-bold small text-uppercase text-secondary mb-2">Historial de Revisiones del Formato</h6>
+                    <div class="table-responsive" style="max-height: 220px;">
+                      <table class="table table-sm table-bordered align-middle mb-0 small">
+                        <thead class="table-light">
+                          <tr>
+                            <th style="width: 20%;">Código</th>
+                            <th style="width: 14%;">Versión</th>
+                            <th style="width: 22%;">Fecha Formato</th>
+                            <th style="width: 28%;">Registrado en sistema</th>
+                            <th style="width: 16%;" class="text-center">Estado</th>
+                          </tr>
+                        </thead>
+                        <tbody id="tbodyRevisionesFormato"></tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- BLOQUE 2: PARÁMETROS EDITABLES DEL FORMATO (ANCHO COMPLETO 100%) -->
+            <div class="card-section">
+              <div class="card-header">
+                <span>2. Parámetros Editables del Formato (Rangos con casilla [ X ], Equipos y Firmantes)</span>
+                <span class="small text-muted fw-normal">Separa múltiples opciones de especificación con coma (<code>,</code>)</span>
+              </div>
+              <div class="card-body">
+                <form id="formProtocolosConfig">
+                  <div class="row g-4 mb-3">
+                    <div class="col-xl-6">
+                      <h6 class="fw-bold small text-uppercase text-secondary border-bottom pb-2 mb-2">
+                        Especificaciones Óxido de Etileno (EtO)
+                      </h6>
+                      <div class="row g-2 small text-muted fw-bold mb-1 px-1">
+                        <div class="col-4">Parámetro</div>
+                        <div class="col-2">Unidad</div>
+                        <div class="col-6">Opciones de Especificación (separadas por coma)</div>
+                      </div>
+                      <div id="contenedorEditorEto"></div>
+                    </div>
+
+                    <div class="col-xl-6">
+                      <h6 class="fw-bold small text-uppercase text-secondary border-bottom pb-2 mb-2">
+                        Especificaciones Vapor
+                      </h6>
+                      <div class="row g-2 small text-muted fw-bold mb-1 px-1">
+                        <div class="col-4">Parámetro</div>
+                        <div class="col-2">Unidad</div>
+                        <div class="col-6">Opciones de Especificación (separadas por coma)</div>
+                      </div>
+                      <div id="contenedorEditorVapor"></div>
+
+                      <h6 class="fw-bold small text-uppercase text-secondary border-bottom pb-2 mt-4 mb-2">
+                        Equipos y Monitoreo Predeterminado
+                      </h6>
+                      <div class="row g-2">
+                        <div class="col-md-6">
+                          <label class="form-label" for="cfgEquiposEto">Equipos EtO (separados por coma)</label>
+                          <input type="text" class="form-control form-control-sm" id="cfgEquiposEto" />
+                        </div>
+                        <div class="col-md-6">
+                          <label class="form-label" for="cfgEquiposVapor">Equipos VAPOR (separados por coma)</label>
+                          <input type="text" class="form-control form-control-sm" id="cfgEquiposVapor" />
+                        </div>
+                        <div class="col-md-6">
+                          <label class="form-label" for="cfgMonitoreoBio">Resultado Biológico por defecto</label>
+                          <input type="text" class="form-control form-control-sm" id="cfgMonitoreoBio" />
+                        </div>
+                        <div class="col-md-6">
+                          <label class="form-label" for="cfgMonitoreoQuim">Resultado Químico por defecto</label>
+                          <input type="text" class="form-control form-control-sm" id="cfgMonitoreoQuim" />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <h6 class="fw-bold small text-uppercase text-secondary border-bottom pb-2 mb-2">
+                    Firmantes y Cargos Predeterminados
+                  </h6>
+                  <div class="row g-3 mb-3">
+                    <div class="col-md-4">
+                      <label class="form-label">Elaborado por (Nombre / Cargo)</label>
+                      <div class="input-group input-group-sm">
+                        <input type="text" class="form-control" id="cfgElabNombre" placeholder="Nombre por defecto" />
+                        <input type="text" class="form-control" id="cfgElabCargo" placeholder="Cargo" />
+                      </div>
+                    </div>
+                    <div class="col-md-4">
+                      <label class="form-label">Verificado por (Nombre / Cargo)</label>
+                      <div class="input-group input-group-sm">
+                        <input type="text" class="form-control" id="cfgVerifNombre" placeholder="Nombre por defecto" />
+                        <input type="text" class="form-control" id="cfgVerifCargo" placeholder="Cargo" />
+                      </div>
+                    </div>
+                    <div class="col-md-4">
+                      <label class="form-label">Aprobado por (Nombre / Cargo)</label>
+                      <div class="input-group input-group-sm">
+                        <input type="text" class="form-control" id="cfgAprobNombre" placeholder="Nombre por defecto" />
+                        <input type="text" class="form-control" id="cfgAprobCargo" placeholder="Cargo" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <h6 class="fw-bold small text-uppercase text-secondary border-bottom pb-2 mb-2">
+                    Configuración de Correo Remitente (Outlook de Escritorio)
+                  </h6>
+                  <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                      <label class="form-label" for="cfgCuentaRemitente">Cuenta remitente en Outlook (opcional)</label>
+                      <input type="email" class="form-control form-control-sm" id="cfgCuentaRemitente" placeholder="Ej: calidad@example.com (vacío = cuenta predeterminada de Outlook)" />
+                      <div class="form-text small">Si tienes varias cuentas abiertas en Outlook, indica aquí desde cuál se deben enviar los certificados.</div>
+                    </div>
+                    <div class="col-md-6">
+                      <label class="form-label" for="cfgCcInstitucional">Copia institucional fija (CC automático, opcional)</label>
+                      <input type="text" class="form-control form-control-sm" id="cfgCcInstitucional" placeholder="Ej: archivo@example.com" />
+                      <div class="form-text small">Se agregará automáticamente en copia a todos los correos despachados (separa varios con coma o punto y coma).</div>
+                    </div>
+                  </div>
+
+                  <div class="text-end">
+                    <button type="submit" class="btn btn-corp-primary fw-semibold px-4" id="btnGuardarProtocolos">
+                      Guardar Configuración del Formato y Protocolos
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+
+            <!-- BLOQUE 3: RESPALDO Y TRASLADO ENTRE COMPUTADORES (.ZIP) -->
+            <div class="card-section">
+              <div class="card-header">
+                <span>{% if modo_web %}Respaldo del piloto (.zip){% else %}3. Copia de Seguridad y Traslado a Otro Computador (Backup Completo .zip){% endif %}</span>
+                <span class="badge bg-light text-dark border">Base de datos · Firmas · Clientes · PDFs</span>
+              </div>
+              <div class="card-body d-flex flex-wrap align-items-center justify-content-between gap-3">
+                <div style="max-width: 680px;">
+                  <div class="fw-semibold mb-1">Empaqueta o restaura todo tu sistema en un solo archivo <code>.zip</code></div>
+                  <p class="small text-muted mb-0">
+                    {% if modo_web %}Incluye la auditoría, los consecutivos, los protocolos, los clientes y los PDF del piloto. Puedes restaurarlo en esta misma instalación.{% else %}Incluye la base de datos de auditoría, consecutivos, revisiones del formato, firmas digitales, sello, protocolos, clientes y todos los certificados PDF archivados. Ideal para copias mensuales o para migrar el <code>.exe</code> a otro computador sin perder historial.{% endif %}
+                  </p>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                  {% if modo_web %}
+                  <a class="btn btn-corp-primary fw-semibold" id="btnExportarBackupZip" href="/api/backup/exportar" download>Descargar respaldo (.zip)</a>
+                  {% else %}
+                  <button type="button" class="btn btn-corp-primary fw-semibold" id="btnExportarBackupZip">
+                    Crear Copia de Seguridad (.zip)
+                  </button>
+                  {% endif %}
+                  <label class="btn btn-outline-danger fw-semibold mb-0" for="inputRestaurarBackupZip">
+                    Restaurar Respaldo (.zip)…
+                  </label>
+                  <input type="file" id="inputRestaurarBackupZip" class="d-none" accept=".zip,application/zip" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Modal Vista Previa Oficial -->
+  <div class="modal fade" id="modalPreview" tabindex="-1">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header bg-dark text-white py-2">
+          <h6 class="modal-title fw-bold">Vista Previa Oficial del Certificado (Formato R-AQ-09)</h6>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body p-2 bg-secondary bg-opacity-25">
+          <iframe id="iframePreview" class="preview-frame-modal"></iframe>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/bootstrap.bundle.min.js"></script>
+  <script{% if nube %} nonce="{{ nonce }}"{% endif %}>
+    const modoWeb = document.body.dataset.modoWeb === 'si';
+    const nube = document.body.dataset.nube === 'si';
+    if (nube) {
+      document.querySelectorAll('.firma-input').forEach(campo => { campo.hidden = true; });
+      document.getElementById('btnExportarBackupZip').closest('.card-section').hidden = true;
+    }
+    let BOOTSTRAP = null;
+    let paginaHistorial = 1;
+    let totalPaginasHistorial = 1;
+    let temporizadorBusquedaHistorial = null;
+    let solicitudHistorial = 0;
+    let clientesModulo = [];
+    const controlesFirma = {
+      elaborado_por: { imagen: 'firmaPreviewElaborado', estado: 'firmaEstadoElaborado', btnQuitar: 'btnQuitarFirmaElaborado' },
+      verificado_por: { imagen: 'firmaPreviewVerificado', estado: 'firmaEstadoVerificado', btnQuitar: 'btnQuitarFirmaVerificado' },
+      aprobado_por: { imagen: 'firmaPreviewAprobado', estado: 'firmaEstadoAprobado', btnQuitar: 'btnQuitarFirmaAprobado' },
+    };
+    const modalPreview = new bootstrap.Modal(document.getElementById('modalPreview'));
+
+    function formatearFechaCO(iso) {
+      if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso || '—';
+      const [y, m, d] = iso.split('-');
+      return `${d}/${m}/${y}`;
+    }
+
+    function actualizarKpis(kpis, consecutivoActual, totalClientes) {
+      if (consecutivoActual) {
+        document.getElementById('kpiConsecutivo').textContent = consecutivoActual;
+      }
+      if (kpis) {
+        document.getElementById('kpiHoy').textContent = kpis.emitidos_hoy ?? 0;
+        document.getElementById('kpiTotal').textContent = kpis.total ?? 0;
+      }
+      if (typeof totalClientes === 'number') {
+        document.getElementById('kpiClientes').textContent = totalClientes;
+      }
+    }
+
+    function actualizarPildoraControlFormato(ctrl) {
+      if (!ctrl) return;
+      document.getElementById('headerFormatoCodigo').textContent = ctrl.codigo || 'R-AQ-09';
+      document.getElementById('headerFormatoVersion').textContent = ctrl.version || '05';
+      document.getElementById('headerFormatoFecha').textContent = formatearFechaCO(ctrl.fecha_version);
+    }
+
+    function mostrarAlerta(tipo, mensaje) {
+      document.getElementById('alertaGlobal').innerHTML = `
+        <div class="alert alert-${tipo} alert-dismissible fade show shadow-sm py-2" role="alert">
+          ${mensaje}
+          <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>`;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function actualizarVencimiento() {
+      const iso = document.getElementById('fecha_esterilizacion').value;
+      const vigencia = document.getElementById('vigencia_meses');
+      const salida = document.getElementById('fecha_vencimiento');
+      salida.min = iso;
+      vigencia.setCustomValidity('');
+      if (!vigencia.value) return;
+      salida.value = '';
+      const meses = vigencia.valueAsNumber;
+      if (!Number.isInteger(meses) || meses < 1 || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return;
+      const [y, m, d] = iso.split('-').map(Number);
+      const mesAbsoluto = m - 1 + meses;
+      const anio = y + Math.floor(mesAbsoluto / 12);
+      const mes = mesAbsoluto % 12 + 1;
+      if (anio > 9999) {
+        vigencia.setCustomValidity('La vigencia supera el año máximo de vencimiento (9999).');
+        return;
+      }
+      const finDeMes = new Date(0);
+      finDeMes.setUTCFullYear(anio, mes, 0);
+      const dia = Math.min(d, finDeMes.getUTCDate());
+      salida.value = `${String(anio).padStart(4, '0')}-${String(mes).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
+    }
+
+    function limpiarVigencia() {
+      document.getElementById('vigencia_meses').value = '';
+      document.getElementById('fecha_vencimiento').value = '';
+      actualizarVencimiento();
+    }
+
+    function escapeHtml(valor) {
+      return String(valor ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function normalizarClaveJS(valor) {
+      return String(valor || '')
+        .trim()
+        .replace(/\s+/g, ' ')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase();
+    }
+
+    function obtenerMaterialesClienteActivo() {
+      if (!BOOTSTRAP || !BOOTSTRAP.catalogo_materiales) return [];
+      const nombre = document.getElementById('cliente_nombre')?.value || '';
+      const clave = normalizarClaveJS(nombre);
+      if (!clave) return [];
+      return BOOTSTRAP.catalogo_materiales[clave] || [];
+    }
+
+    function actualizarBadgeMaterialesCliente() {
+      const badge = document.getElementById('badgeMaterialesCliente');
+      if (!badge) return;
+      const mats = obtenerMaterialesClienteActivo();
+      if (mats.length > 0) {
+        badge.textContent = `${mats.length} material${mats.length === 1 ? '' : 'es'} en catálogo`;
+        badge.classList.remove('d-none');
+      } else {
+        badge.classList.add('d-none');
+      }
+    }
+
+    let _materialSuggestBox = null;
+    let _activeMaterialInput = null;
+
+    function getMaterialSuggestBox() {
+      if (!_materialSuggestBox) {
+        _materialSuggestBox = document.createElement('div');
+        _materialSuggestBox.id = 'materialSuggestBox';
+        _materialSuggestBox.className = 'suggest-dropdown floating-mat d-none';
+        document.body.appendChild(_materialSuggestBox);
+      }
+      return _materialSuggestBox;
+    }
+
+    function cerrarSugerenciasMaterial() {
+      const box = getMaterialSuggestBox();
+      box.classList.add('d-none');
+      _activeMaterialInput = null;
+    }
+
+    function mostrarSugerenciasMaterial(inputEl) {
+      const mats = obtenerMaterialesClienteActivo();
+      const box = getMaterialSuggestBox();
+      if (!mats.length) {
+        cerrarSugerenciasMaterial();
+        return;
+      }
+      const q = normalizarClaveJS(inputEl.value);
+      const filtrados = q
+        ? mats.filter(m =>
+            normalizarClaveJS(`${m.descripcion} ${m.referencia} ${m.empaque}`).includes(q)
+          )
+        : mats;
+
+      if (!filtrados.length) {
+        cerrarSugerenciasMaterial();
+        return;
+      }
+
+      _activeMaterialInput = inputEl;
+      const rect = inputEl.getBoundingClientRect();
+      box.style.left = `${Math.max(8, rect.left)}px`;
+      box.style.top = `${rect.bottom + 2}px`;
+      box.style.width = `${Math.max(360, rect.width + 120)}px`;
+
+      const maxMostrar = 30;
+      const visibles = filtrados.slice(0, maxMostrar);
+      box.innerHTML = visibles.map((m, idx) => `
+        <div class="suggest-item" data-mat-idx="${idx}">
+          <div class="suggest-title">${escapeHtml(m.descripcion)}</div>
+          <div class="suggest-meta">Ref: <strong>${escapeHtml(m.referencia || 'N/A')}</strong> · Empaque: ${escapeHtml(m.empaque || 'N/A')}</div>
+        </div>
+      `).join('') + (filtrados.length > maxMostrar
+        ? `<div class="suggest-empty">Mostrando ${maxMostrar} de ${filtrados.length} materiales. Sigue escribiendo para filtrar...</div>`
+        : '');
+
+      box.querySelectorAll('.suggest-item').forEach((el, idx) => {
+        el.addEventListener('mousedown', (ev) => {
+          ev.preventDefault();
+          const elegido = visibles[idx];
+          const tr = inputEl.closest('tr');
+          if (tr && elegido) {
+            const dEl = tr.querySelector('[data-field="descripcion"]');
+            const rEl = tr.querySelector('[data-field="referencia"]');
+            const eEl = tr.querySelector('[data-field="empaque"]');
+            dEl.value = elegido.descripcion || '';
+            rEl.value = elegido.referencia || '';
+            eEl.value = elegido.empaque || '';
+            autoGrowTextarea(dEl);
+            autoGrowTextarea(rEl);
+            autoGrowTextarea(eEl);
+            const loteEl = tr.querySelector('[data-field="lote"]');
+            if (loteEl) loteEl.focus();
+          }
+          cerrarSugerenciasMaterial();
+        });
+      });
+
+      box.classList.remove('d-none');
+    }
+
+    function autoGrowTextarea(el) {
+      if (!el) return;
+      el.style.height = 'auto';
+      el.style.height = `${Math.max(31, el.scrollHeight)}px`;
+    }
+
+    function agregarFilaMaterial(datos = {}) {
+      const tbody = document.querySelector('#tablaMateriales tbody');
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td style="width: 30%;"><textarea rows="1" class="form-control form-control-sm mat-autogrow" data-field="descripcion" placeholder="Escribe o busca descripción..." autocomplete="off" required>${escapeHtml(datos.descripcion || '')}</textarea></td>
+        <td style="width: 16%;"><textarea rows="1" class="form-control form-control-sm mat-autogrow" data-field="referencia" placeholder="Referencia">${escapeHtml(datos.referencia || '')}</textarea></td>
+        <td style="width: 9%;"><input class="form-control form-control-sm" data-field="lote" value="${escapeHtml(datos.lote || '')}" placeholder="Lote" /></td>
+        <td style="width: 8%;"><input class="form-control form-control-sm" data-field="cantidad" value="${escapeHtml(datos.cantidad || '')}" placeholder="Cant." /></td>
+        <td style="width: 16%;"><textarea rows="1" class="form-control form-control-sm mat-autogrow" data-field="empaque" placeholder="Empaque">${escapeHtml(datos.empaque || '')}</textarea></td>
+        <td style="width: 6%;"><input class="form-control form-control-sm" data-field="muestras_retencion" value="${escapeHtml(datos.muestras_retencion || '')}" placeholder="N/A" /></td>
+        <td style="width: 6%;"><input class="form-control form-control-sm" data-field="muestras_cliente" value="${escapeHtml(datos.muestras_cliente || '')}" placeholder="N/A" /></td>
+        <td style="width: 6%;"><input class="form-control form-control-sm" data-field="muestras_laboratorio" value="${escapeHtml(datos.muestras_laboratorio || '')}" placeholder="N/A" /></td>
+        <td style="width: 3%;" class="text-center"><button type="button" class="btn btn-sm btn-outline-danger py-0 px-2 btn-del-mat" title="Quitar fila">&times;</button></td>
+      `;
+      tr.querySelectorAll('textarea.mat-autogrow').forEach(ta => {
+        ta.addEventListener('input', () => autoGrowTextarea(ta));
+        requestAnimationFrame(() => autoGrowTextarea(ta));
+      });
+      const descInput = tr.querySelector('[data-field="descripcion"]');
+      descInput.addEventListener('focus', () => mostrarSugerenciasMaterial(descInput));
+      descInput.addEventListener('input', () => mostrarSugerenciasMaterial(descInput));
+      descInput.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Escape') cerrarSugerenciasMaterial();
+      });
+      descInput.addEventListener('blur', () => {
+        setTimeout(() => {
+          if (_activeMaterialInput === descInput) cerrarSugerenciasMaterial();
+        }, 120);
+      });
+      tr.querySelector('.btn-del-mat').addEventListener('click', () => {
+        if (tbody.children.length > 1) tr.remove();
+      });
+      tbody.appendChild(tr);
+    }
+
+    function mostrarFirma(rol, firma) {
+      const ids = controlesFirma[rol];
+      if (!ids) return;
+      const imagen = document.getElementById(ids.imagen);
+      const estado = document.getElementById(ids.estado);
+      const btnQuitar = document.getElementById(ids.btnQuitar);
+      if (!firma) {
+        imagen.hidden = true;
+        imagen.removeAttribute('src');
+        estado.hidden = false;
+        estado.textContent = 'Sin imagen de firma';
+        if (btnQuitar) btnQuitar.hidden = true;
+        return;
+      }
+      imagen.src = firma.image_url;
+      imagen.hidden = false;
+      estado.hidden = true;
+      if (btnQuitar) btnQuitar.hidden = false;
+    }
+
+    function mostrarSelloConfig(firmaSello, defaultUrl) {
+      const img = document.getElementById('selloPreviewImg');
+      const texto = document.getElementById('selloEstadoTexto');
+      const btnRestaurar = document.getElementById('btnRestaurarSello');
+      if (firmaSello && firmaSello.image_url) {
+        img.src = firmaSello.image_url;
+        texto.textContent = 'Sello personalizado activo';
+        btnRestaurar.hidden = false;
+      } else {
+        img.src = defaultUrl || '/static/sello-aseguramiento-calidad.png';
+        texto.textContent = 'Sello oficial activo';
+        btnRestaurar.hidden = true;
+      }
+    }
+
+    async function cargarFirmas() {
+      try {
+        const resp = await fetch('/api/firmas');
+        const data = await resp.json();
+        if (!resp.ok || !data.ok) throw new Error(data.error || 'No se pudieron cargar las firmas.');
+        Object.keys(controlesFirma).forEach(rol => mostrarFirma(rol, data.items[rol]));
+        mostrarSelloConfig(data.items.sello_calidad, data.sello_defecto_url);
+      } catch (error) {
+        Object.values(controlesFirma).forEach(ids => {
+          document.getElementById(ids.estado).textContent = error.message;
+        });
+      }
+    }
+
+    async function subirFirma(rol, archivo) {
+      const formData = new FormData();
+      formData.append('archivo', archivo);
+      try {
+        const resp = await fetch(`/api/firmas/${rol}`, { method: 'POST', body: formData });
+        const data = await resp.json();
+        if (!resp.ok || !data.ok) throw new Error(data.error || 'No se pudo guardar la imagen.');
+        if (rol === 'sello_calidad') {
+          mostrarSelloConfig(data.firma);
+        } else {
+          mostrarFirma(rol, data.firma);
+        }
+      } catch (error) {
+        mostrarAlerta('danger', error.message);
+      }
+    }
+
+    async function eliminarFirma(rol) {
+      try {
+        const resp = await fetch(`/api/firmas/${rol}`, { method: 'DELETE' });
+        const data = await resp.json();
+        if (!resp.ok || !data.ok) throw new Error(data.error || 'No se pudo quitar la imagen.');
+        await cargarFirmas();
+      } catch (error) {
+        mostrarAlerta('danger', error.message);
+      }
+    }
+
+    function evaluarRangoJS(val, spec) {
+      const limpio = String(val || '').trim().replace(',', '.').replace(/\s*(%|°c|min|h|kpa)\s*$/i, '');
+      const num = parseFloat(limpio);
+      if (Number.isNaN(num) || !spec) return 'N/A';
+      const rango = spec.match(/^Rango\s+(-?\d+(?:\.\d+)?)\s*(?:a\s+|-\s*)(-?\d+(?:\.\d+)?)/i);
+      if (rango) {
+        const a = parseFloat(rango[1]);
+        const b = parseFloat(rango[2]);
+        return (num >= Math.min(a, b) && num <= Math.max(a, b)) ? 'CUMPLE' : 'NO CUMPLE';
+      }
+      const nums = (spec.match(/-?\d+(?:\.\d+)?/g) || []).map(Number);
+      if (spec.includes('+/-') || spec.includes('±')) {
+        return (nums.length >= 2 && Math.abs(num - nums[0]) <= Math.abs(nums[1])) ? 'CUMPLE' : 'NO CUMPLE';
+      }
+      return (nums.length === 1 && num === nums[0]) ? 'CUMPLE' : 'NO CUMPLE';
+    }
+
+    function actualizarBotonesMetodoUI(metodo) {
+      document.getElementById('metodo').value = metodo;
+      const btnEto = document.getElementById('btnMetodoEto');
+      const btnVapor = document.getElementById('btnMetodoVapor');
+      btnEto.className = metodo === 'ETO' ? 'active-eto' : '';
+      btnVapor.className = metodo === 'VAPOR' ? 'active-vapor' : '';
+    }
+
+    function renderParametrosMetodo(metodo, valoresPrevios = {}) {
+      actualizarBotonesMetodoUI(metodo);
+      document.getElementById('lblMetodoTecnico').textContent = metodo === 'ETO' ? 'Óxido de Etileno EtO' : 'VAPOR';
+      const equipos = (BOOTSTRAP.protocolos.equipos || {})[metodo] || [];
+      document.getElementById('equiposList').innerHTML = equipos.map(e => `<option value="${e}"></option>`).join('');
+      if (equipos.length && !document.getElementById('equipo').value) {
+        document.getElementById('equipo').value = equipos[0];
+      }
+
+      const filas = ((BOOTSTRAP.protocolos.protocolos || {})[metodo] || []).filter(f => f.aplicable !== false);
+      const tbody = document.getElementById('tbodyParametros');
+      tbody.innerHTML = '';
+
+      filas.forEach(f => {
+        const tr = document.createElement('tr');
+        tr.dataset.parametro = f.parametro;
+        const unit = f.unidad ? ` (${f.unidad})` : '';
+        const previo = valoresPrevios[f.parametro] || {};
+        const listaOpciones = Array.isArray(f.opciones) ? [...f.opciones] : [];
+        if (previo.especificacion && !listaOpciones.includes(previo.especificacion)) {
+          listaOpciones.unshift(previo.especificacion);
+        }
+        const opcionesHtml = listaOpciones.map(op => {
+          const sel = previo.especificacion === op ? 'selected' : '';
+          return `<option value="${op}" ${sel}>${op}</option>`;
+        }).join('');
+
+        tr.innerHTML = `
+          <td class="fw-semibold">${f.label}${unit}</td>
+          <td><select class="form-select form-select-sm param-spec">${opcionesHtml}</select></td>
+          <td><input type="text" class="form-control form-control-sm param-res" placeholder="Valor" value="${previo.resultado !== undefined && previo.resultado !== 'N/A' ? previo.resultado : ''}" /></td>
+          <td class="text-center"><span class="badge badge-na param-badge">N/A</span></td>
+        `;
+        const actualizarBadge = () => {
+          const spec = tr.querySelector('.param-spec').value;
+          const res = tr.querySelector('.param-res').value.trim();
+          const badge = tr.querySelector('.param-badge');
+          if (!res) {
+            badge.className = 'badge badge-na param-badge';
+            badge.textContent = 'N/A';
+          } else {
+            const estado = evaluarRangoJS(res, spec);
+            badge.className = `badge ${estado === 'CUMPLE' ? 'badge-cumple' : 'badge-nocumple'} param-badge`;
+            badge.textContent = estado;
+          }
+        };
+        tr.querySelector('.param-spec').addEventListener('change', actualizarBadge);
+        tr.querySelector('.param-res').addEventListener('input', actualizarBadge);
+        actualizarBadge();
+        tbody.appendChild(tr);
+      });
+    }
+
+    function recolectarPayload() {
+      const materiales = Array.from(document.querySelectorAll('#tablaMateriales tbody tr')).map(tr => {
+        const obj = {};
+        tr.querySelectorAll('[data-field]').forEach(el => { obj[el.dataset.field] = el.value.trim(); });
+        return obj;
+      });
+
+      const parametros = {};
+      document.querySelectorAll('#tbodyParametros tr').forEach(tr => {
+        const key = tr.dataset.parametro;
+        const specEl = tr.querySelector('.param-spec');
+        const resEl = tr.querySelector('.param-res');
+        if (specEl && resEl) {
+          parametros[key] = {
+            especificacion: specEl.value,
+            resultado: resEl.value.trim(),
+          };
+        }
+      });
+
+      return {
+        cliente_nombre: document.getElementById('cliente_nombre').value.trim(),
+        cliente_nit: document.getElementById('cliente_nit').value.trim(),
+        correo_destino: document.getElementById('correo_destino').value.trim(),
+        correo_cc: document.getElementById('correo_cc').value.trim(),
+        metodo: document.getElementById('metodo').value,
+        equipo: document.getElementById('equipo').value.trim(),
+        ciclo: document.getElementById('ciclo').value.trim(),
+        fecha_emision: document.getElementById('fecha_emision').value,
+        fecha_esterilizacion: document.getElementById('fecha_esterilizacion').value,
+        vigencia_meses: document.getElementById('vigencia_meses').valueAsNumber || undefined,
+        fecha_vencimiento: document.getElementById('fecha_vencimiento').value,
+        control_biologico: document.getElementById('control_biologico').value.trim(),
+        criterio_biologico: document.getElementById('criterio_biologico').value,
+        control_quimico: document.getElementById('control_quimico').value.trim(),
+        criterio_quimico: document.getElementById('criterio_quimico').value,
+        incluir_sello: document.getElementById('incluir_sello').checked,
+        elaborado_nombre: document.getElementById('elaborado_nombre').value.trim(),
+        elaborado_cargo: document.getElementById('elaborado_cargo').value.trim(),
+        verificado_nombre: document.getElementById('verificado_nombre').value.trim(),
+        verificado_cargo: document.getElementById('verificado_cargo').value.trim(),
+        aprobado_nombre: document.getElementById('aprobado_nombre').value.trim(),
+        aprobado_cargo: document.getElementById('aprobado_cargo').value.trim(),
+        materiales,
+        parametros,
+      };
+    }
+
+    function mostrarAlertaFormato(tipo, texto) {
+      document.getElementById('alertaControlFormato').innerHTML = `
+        <div class="alert alert-${tipo} alert-dismissible fade show py-2" role="alert">
+          ${texto}
+          <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>`;
+    }
+
+    function renderEditorProtocolos(protoData) {
+      const crearFilasEditor = (metodo, contenedorId) => {
+        const cont = document.getElementById(contenedorId);
+        cont.innerHTML = '';
+        const filas = ((protoData.protocolos || {})[metodo] || []).filter(f => f.aplicable !== false);
+        filas.forEach(f => {
+          const row = document.createElement('div');
+          row.className = 'row g-2 align-items-center mb-2 proto-edit-row';
+          row.dataset.metodo = metodo;
+          row.dataset.parametro = f.parametro;
+          row.innerHTML = `
+            <div class="col-4">
+              <input type="text" class="form-control form-control-sm fw-semibold proto-label" value="${f.label || ''}" required />
+            </div>
+            <div class="col-2">
+              <input type="text" class="form-control form-control-sm proto-unidad" value="${f.unidad || ''}" placeholder="Unidad" />
+            </div>
+            <div class="col-6">
+              <input type="text" class="form-control form-control-sm proto-opciones" value="${(f.opciones || []).join(', ')}" required />
+            </div>
+          `;
+          cont.appendChild(row);
+        });
+      };
+
+      crearFilasEditor('ETO', 'contenedorEditorEto');
+      crearFilasEditor('VAPOR', 'contenedorEditorVapor');
+
+      document.getElementById('cfgEquiposEto').value = ((protoData.equipos || {}).ETO || []).join(', ');
+      document.getElementById('cfgEquiposVapor').value = ((protoData.equipos || {}).VAPOR || []).join(', ');
+
+      const mon = protoData.monitoreo_defecto || {};
+      document.getElementById('cfgMonitoreoBio').value = mon.control_biologico || 'NO SE OBSERVA CRECIMIENTO';
+      document.getElementById('cfgMonitoreoQuim').value = mon.control_quimico || 'CAMBIO DE COLOR';
+
+      const firm = protoData.firmantes_defecto || {};
+      document.getElementById('cfgElabNombre').value = firm.elaborado_por?.nombre || '';
+      document.getElementById('cfgElabCargo').value = firm.elaborado_por?.cargo || '';
+      document.getElementById('cfgVerifNombre').value = firm.verificado_por?.nombre || '';
+      document.getElementById('cfgVerifCargo').value = firm.verificado_por?.cargo || '';
+      document.getElementById('cfgAprobNombre').value = firm.aprobado_por?.nombre || '';
+      document.getElementById('cfgAprobCargo').value = firm.aprobado_por?.cargo || '';
+
+      const correoCfg = protoData.correo_config || {};
+      document.getElementById('cfgCuentaRemitente').value = correoCfg.cuenta_remitente || '';
+      document.getElementById('cfgCcInstitucional').value = correoCfg.cc_institucional || '';
+    }
+
+    async function cargarControlFormato() {
+      try {
+        const resp = await fetch('/api/control-formato');
+        const data = await resp.json();
+        if (!resp.ok || !data.ok) throw new Error(data.error || 'No se pudo cargar el control documental.');
+        document.getElementById('formatoCodigo').value = data.actual.codigo;
+        document.getElementById('formatoVersion').value = data.actual.version;
+        document.getElementById('formatoFecha').value = data.actual.fecha_version;
+        document.getElementById('proximoConsecutivo').value = data.consecutivo_sugerido;
+        actualizarPildoraControlFormato(data.actual);
+
+        const cuerpo = document.getElementById('tbodyRevisionesFormato');
+        cuerpo.replaceChildren();
+        (data.historial || []).forEach(revision => {
+          const fila = document.createElement('tr');
+          fila.innerHTML = `
+            <td class="fw-bold text-nowrap">${revision.codigo}</td>
+            <td class="text-nowrap">${revision.version}</td>
+            <td class="text-nowrap">${formatearFechaCO(revision.fecha_version)}</td>
+            <td class="text-muted text-nowrap">${revision.registrado_at}</td>
+            <td class="text-center text-nowrap">${revision.vigente ? '<span class="badge bg-success">VIGENTE</span>' : '<span class="badge bg-secondary">Histórico</span>'}</td>
+          `;
+          cuerpo.appendChild(fila);
+        });
+
+        if (BOOTSTRAP && BOOTSTRAP.protocolos) {
+          renderEditorProtocolos(BOOTSTRAP.protocolos);
+        }
+      } catch (error) {
+        mostrarAlertaFormato('danger', error.message);
+      }
+    }
+
+    async function guardarControlFormato(event) {
+      event.preventDefault();
+      const boton = document.getElementById('btnGuardarFormato');
+      boton.disabled = true;
+      try {
+        const resp = await fetch('/api/control-formato', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            codigo: document.getElementById('formatoCodigo').value.trim(),
+            version: document.getElementById('formatoVersion').value.trim(),
+            fecha_version: document.getElementById('formatoFecha').value,
+          }),
+        });
+        const data = await resp.json();
+        if (!resp.ok || !data.ok) throw new Error(data.error || 'No se pudo guardar la revisión.');
+        mostrarAlertaFormato('success', data.nueva_revision ? 'Nueva revisión del formato registrada en auditoría.' : 'Los datos coinciden con la revisión vigente.');
+        await cargarControlFormato();
+      } catch (error) {
+        mostrarAlertaFormato('danger', error.message);
+      } finally {
+        boton.disabled = false;
+      }
+    }
+
+    async function guardarConsecutivo(event) {
+      event.preventDefault();
+      const input = document.getElementById('proximoConsecutivo');
+      const boton = event.currentTarget.querySelector('button');
+      boton.disabled = true;
+      try {
+        const resp = await fetch('/api/control-formato/consecutivo', {
+          method: 'PUT', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ numero: input.value.trim() }),
+        });
+        const data = await resp.json();
+        if (!resp.ok || !data.ok) throw new Error(data.error || 'No se pudo guardar el consecutivo.');
+        const siguiente = data.consecutivo_sugerido;
+        input.value = siguiente;
+        document.getElementById('consecutivo').value = siguiente;
+        BOOTSTRAP.consecutivo_sugerido = siguiente;
+        actualizarKpis(null, siguiente);
+        mostrarAlertaFormato('success', `El próximo certificado será ${siguiente}.`);
+      } catch (error) {
+        mostrarAlertaFormato('danger', error.message);
+      } finally {
+        boton.disabled = false;
+      }
+    }
+
+    async function guardarProtocolosConfig(event) {
+      event.preventDefault();
+      const btn = document.getElementById('btnGuardarProtocolos');
+      btn.disabled = true;
+      try {
+        const recolectarFilas = (metodo) => {
+          return Array.from(document.querySelectorAll(`.proto-edit-row[data-metodo="${metodo}"]`)).map(row => ({
+            parametro: row.dataset.parametro,
+            label: row.querySelector('.proto-label').value.trim(),
+            unidad: row.querySelector('.proto-unidad').value.trim() || null,
+            opciones: row.querySelector('.proto-opciones').value.split(',').map(s => s.trim()).filter(Boolean),
+            aplicable: true,
+          }));
+        };
+
+        const payload = {
+          protocolos: {
+            ETO: recolectarFilas('ETO'),
+            VAPOR: recolectarFilas('VAPOR'),
+          },
+          equipos: {
+            ETO: document.getElementById('cfgEquiposEto').value.split(',').map(s => s.trim()).filter(Boolean),
+            VAPOR: document.getElementById('cfgEquiposVapor').value.split(',').map(s => s.trim()).filter(Boolean),
+          },
+          monitoreo_defecto: {
+            control_biologico: document.getElementById('cfgMonitoreoBio').value.trim(),
+            criterio_biologico: 'CUMPLE',
+            control_quimico: document.getElementById('cfgMonitoreoQuim').value.trim(),
+            criterio_quimico: 'CUMPLE',
+          },
+          firmantes_defecto: {
+            elaborado_por: {
+              nombre: document.getElementById('cfgElabNombre').value.trim(),
+              cargo: document.getElementById('cfgElabCargo').value.trim(),
+            },
+            verificado_por: {
+              nombre: document.getElementById('cfgVerifNombre').value.trim(),
+              cargo: document.getElementById('cfgVerifCargo').value.trim(),
+            },
+            aprobado_por: {
+              nombre: document.getElementById('cfgAprobNombre').value.trim(),
+              cargo: document.getElementById('cfgAprobCargo').value.trim(),
+            },
+          },
+          correo_config: {
+            cuenta_remitente: document.getElementById('cfgCuentaRemitente').value.trim(),
+            cc_institucional: document.getElementById('cfgCcInstitucional').value.trim(),
+          },
+        };
+
+        const resp = await fetch('/api/protocolos', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await resp.json();
+        if (!resp.ok || !data.ok) throw new Error(data.error || 'No se pudo guardar la configuración.');
+        BOOTSTRAP.protocolos = data.protocolos;
+        renderParametrosMetodo(document.getElementById('metodo').value);
+        mostrarAlertaFormato('success', 'Especificaciones, equipos y valores predeterminados actualizados.');
+      } catch (error) {
+        mostrarAlertaFormato('danger', error.message);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function cargarBootstrap(soloClientes = false) {
+      const resp = await fetch('/api/bootstrap');
+      BOOTSTRAP = await resp.json();
+
+      actualizarPildoraControlFormato(BOOTSTRAP.control_formato);
+      actualizarKpis(BOOTSTRAP.kpis, BOOTSTRAP.consecutivo_sugerido, (BOOTSTRAP.clientes || []).length);
+      actualizarBadgeMaterialesCliente();
+
+      if (soloClientes) {
+        mostrarAlerta('info', `Directorio sincronizado: ${BOOTSTRAP.clientes.length} clientes activos.`);
+        return;
+      }
+
+      document.getElementById('consecutivo').value = BOOTSTRAP.consecutivo_sugerido;
+      document.getElementById('fecha_emision').value = BOOTSTRAP.hoy;
+      document.getElementById('fecha_esterilizacion').value = BOOTSTRAP.hoy;
+      limpiarVigencia();
+      for (const btn of document.querySelectorAll('#formCertificado button[type="submit"]')) {
+        const preferido = btn.value === BOOTSTRAP.correo_modo_defecto;
+        btn.classList.toggle('btn-corp-primary', preferido);
+        btn.classList.toggle('btn-outline-dark', !preferido);
+      }
+      document.getElementById('lblRutasAuditoria').textContent =
+        'Trazabilidad activa en SQLite y sincronizada en Registro_Auditoria.xlsx';
+
+      const mon = BOOTSTRAP.protocolos.monitoreo_defecto || {};
+      document.getElementById('control_biologico').value = mon.control_biologico || 'NO SE OBSERVA CRECIMIENTO';
+      document.getElementById('control_quimico').value = mon.control_quimico || 'CAMBIO DE COLOR';
+
+      const firm = BOOTSTRAP.protocolos.firmantes_defecto || {};
+      document.getElementById('elaborado_nombre').value = firm.elaborado_por?.nombre || '';
+      document.getElementById('elaborado_cargo').value = firm.elaborado_por?.cargo || '';
+      document.getElementById('verificado_nombre').value = firm.verificado_por?.nombre || '';
+      document.getElementById('verificado_cargo').value = firm.verificado_por?.cargo || '';
+      document.getElementById('aprobado_nombre').value = firm.aprobado_por?.nombre || '';
+      document.getElementById('aprobado_cargo').value = firm.aprobado_por?.cargo || '';
+
+      renderParametrosMetodo(document.getElementById('metodo').value);
+      if (document.querySelectorAll('#tablaMateriales tbody tr').length === 0) {
+        agregarFilaMaterial();
+      }
+      await cargarFirmas();
+    }
+
+    async function cargarCertificadoComoPlantilla(certId) {
+      try {
+        const resp = await fetch(`/api/certificados/${certId}`);
+        const data = await resp.json();
+        if (!resp.ok || !data.ok) throw new Error(data.error || 'No se pudo cargar el certificado.');
+        const item = data.item;
+        const snap = data.snapshot || {};
+        limpiarVigencia();
+
+        document.getElementById('cliente_nombre').value = snap.cliente?.razon_social || item.cliente_nombre || '';
+        document.getElementById('cliente_nit').value = snap.cliente?.nit || item.cliente_nit || '';
+        document.getElementById('correo_destino').value = item.correo_destino || '';
+        document.getElementById('correo_cc').value = item.correo_cc || '';
+
+        const metodo = snap.ciclo_esterilizacion?.metodo || item.metodo || 'ETO';
+        document.getElementById('equipo').value = snap.ciclo_esterilizacion?.equipo || item.equipo || '';
+        document.getElementById('ciclo').value = snap.ciclo_esterilizacion?.ciclo || item.ciclo || '';
+
+        if (snap.ciclo_esterilizacion) {
+          document.getElementById('control_biologico').value = snap.ciclo_esterilizacion.control_biologico || 'NO SE OBSERVA CRECIMIENTO';
+          document.getElementById('criterio_biologico').value = snap.ciclo_esterilizacion.criterio_biologico || 'CUMPLE';
+          document.getElementById('control_quimico').value = snap.ciclo_esterilizacion.control_quimico || 'CAMBIO DE COLOR';
+          document.getElementById('criterio_quimico').value = snap.ciclo_esterilizacion.criterio_quimico || 'CUMPLE';
+        }
+
+        const valoresPrevios = {};
+        const filasSnap = ((snap.informacion_tecnica || {}).tablas || {})[metodo] || [];
+        filasSnap.forEach(f => {
+          valoresPrevios[f.parametro] = {
+            especificacion: f.seleccionada || f.especificacion,
+            resultado: f.resultado,
+          };
+        });
+        renderParametrosMetodo(metodo, valoresPrevios);
+
+        const tbodyMat = document.querySelector('#tablaMateriales tbody');
+        tbodyMat.innerHTML = '';
+        const materiales = snap.materiales || [];
+        if (materiales.length) {
+          materiales.forEach(m => agregarFilaMaterial(m));
+        } else {
+          agregarFilaMaterial();
+        }
+
+        bootstrap.Tab.getOrCreateInstance(document.getElementById('tabNuevoBtn')).show();
+        mostrarAlerta('info', `Datos de <strong>${item.consecutivo}</strong> cargados en el nuevo consecutivo <strong>${document.getElementById('consecutivo').value}</strong>.`);
+      } catch (error) {
+        mostrarAlerta('danger', error.message);
+      }
+    }
+
+    function renderMetricasAuditoria(items, totalGlobal) {
+      const lista = items || [];
+      const n = lista.length;
+      const emitidos = lista.filter(i => i.estado_certificado !== 'ANULADO').length;
+      const anulados = lista.filter(i => i.estado_certificado === 'ANULADO').length;
+      const enviados = lista.filter(i => i.estado_correo === 'ENVIADO').length;
+      const borradores = lista.filter(i => i.estado_correo === 'BORRADOR_OUTLOOK').length;
+      const eto = lista.filter(i => String(i.metodo || '').toUpperCase() === 'ETO').length;
+      const vapor = lista.filter(i => String(i.metodo || '').toUpperCase() === 'VAPOR').length;
+
+      document.getElementById('metTotal').textContent = String(totalGlobal ?? n);
+      document.getElementById('metSubTotal').textContent = `Mostrando ${n} en esta página`;
+      document.getElementById('metEmitidos').textContent = String(emitidos);
+      document.getElementById('metTasaEmitidos').textContent = n ? `${Math.round((emitidos / n) * 100)}% vigentes` : '0% vigentes';
+      document.getElementById('metAnulados').textContent = String(anulados);
+      document.getElementById('metEnviados').textContent = String(enviados);
+      document.getElementById('metDetalleCorreo').textContent = `${borradores} borrador${borradores === 1 ? '' : 'es'} Outlook`;
+
+      const chartMet = document.getElementById('chartMetodosAuditoria');
+      if (!n) {
+        chartMet.innerHTML = '<div class="text-muted small">Sin registros en el filtro actual.</div>';
+      } else {
+        const pctEto = Math.round((eto / n) * 100);
+        const pctVap = Math.round((vapor / n) * 100);
+        chartMet.innerHTML = `
+          <div class="mb-2">
+            <div class="d-flex justify-content-between small mb-1"><span><strong>Óxido de Etileno (EtO)</strong></span><span>${eto} (${pctEto}%)</span></div>
+            <div class="metric-bar-track"><div class="metric-bar-fill bg-warning" style="width:${pctEto}%"></div></div>
+          </div>
+          <div>
+            <div class="d-flex justify-content-between small mb-1"><span><strong>Vapor</strong></span><span>${vapor} (${pctVap}%)</span></div>
+            <div class="metric-bar-track"><div class="metric-bar-fill bg-info" style="width:${pctVap}%"></div></div>
+          </div>
+        `;
+      }
+
+      const chartTop = document.getElementById('chartTopClientesAuditoria');
+      if (!n) {
+        chartTop.innerHTML = '<div class="text-muted small">Sin registros en el filtro actual.</div>';
+      } else {
+        const conteo = {};
+        lista.forEach(i => {
+          const nombre = i.cliente_nombre || 'Sin cliente';
+          conteo[nombre] = (conteo[nombre] || 0) + 1;
+        });
+        const top = Object.entries(conteo).sort((a, b) => b[1] - a[1]).slice(0, 4);
+        const maxVal = top[0][1] || 1;
+        chartTop.innerHTML = top.map(([nombre, cnt]) => {
+          const pct = Math.round((cnt / maxVal) * 100);
+          return `
+            <div class="mb-1">
+              <div class="d-flex justify-content-between small"><span class="text-truncate me-2" style="max-width:78%;">${escapeHtml(nombre)}</span><span class="fw-semibold">${cnt}</span></div>
+              <div class="metric-bar-track"><div class="metric-bar-fill" style="width:${pct}%; background: var(--stn-teal-600);"></div></div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    async function cargarHistorial() {
+      const solicitudActual = ++solicitudHistorial;
+      const texto = document.getElementById('buscarHistorial').value.trim();
+      const metodo = document.getElementById('filtroMetodoHistorial').value;
+      const estado = document.getElementById('filtroEstadoHistorial').value;
+      const desde = document.getElementById('filtroDesdeHistorial').value;
+      const hasta = document.getElementById('filtroHastaHistorial').value;
+      const params = new URLSearchParams({
+        q: texto,
+        metodo,
+        estado,
+        desde,
+        hasta,
+        page: String(paginaHistorial),
+      });
+      const resp = await fetch(`/api/certificados?${params.toString()}`);
+      const data = await resp.json();
+      if (solicitudActual !== solicitudHistorial) return;
+
+      renderMetricasAuditoria(data.items || [], data.total || 0);
+
+      const tbody = document.getElementById('tbodyHistorial');
+      tbody.innerHTML = '';
+      paginaHistorial = data.page || 1;
+      totalPaginasHistorial = data.pages || 1;
+      document.getElementById('lblConteoHistorial').textContent =
+        `${data.total} ${data.total === 1 ? 'registro en auditoría' : 'registros en auditoría'}`;
+      document.getElementById('lblPaginaHistorial').textContent =
+        `Página ${paginaHistorial} de ${totalPaginasHistorial}`;
+      document.getElementById('btnPaginaAnterior').disabled = paginaHistorial <= 1;
+      document.getElementById('btnPaginaSiguiente').disabled = paginaHistorial >= totalPaginasHistorial;
+
+      if (!data.items.length) {
+        const mensaje = texto
+          ? 'No se encontraron certificados para esa búsqueda.'
+          : 'Aún no se han emitido certificados.';
+        tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted py-4">${mensaje}</td></tr>`;
+        return;
+      }
+
+      data.items.forEach(item => {
+        const badgeCert = item.estado_certificado === 'ANULADO'
+          ? '<span class="badge bg-danger">ANULADO</span>'
+          : '<span class="badge bg-success">EMITIDO</span>';
+
+        const labelMail = {
+          ENVIADO: 'ENVIADO',
+          BORRADOR_OUTLOOK: 'BORRADOR',
+          SOLO_GUARDADO: 'ARCHIVADO',
+          ERROR: 'ERROR ENVÍO',
+          PENDIENTE: 'PENDIENTE',
+        }[item.estado_correo] || item.estado_correo;
+
+        const colorMail = {
+          ENVIADO: 'success',
+          BORRADOR_OUTLOOK: 'primary',
+          SOLO_GUARDADO: 'secondary',
+          ERROR: 'danger',
+          PENDIENTE: 'warning',
+        }[item.estado_correo] || 'secondary';
+
+        const formatoTag = item.codigo_formato
+          ? `<span class="badge bg-light text-dark border text-nowrap">${item.codigo_formato} v${item.version_formato}</span>`
+          : '—';
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="fw-bold text-nowrap">
+            <div>${item.consecutivo}</div>
+            <div class="mono text-muted" style="font-size: 0.7rem;" title="SHA-256: ${item.sha256_pdf}">SHA: ${item.sha256_pdf.slice(0, 8)}…</div>
+          </td>
+          <td class="text-nowrap">${formatearFechaCO(item.fecha_emision)}</td>
+          <td>
+            <div class="fw-semibold text-truncate" style="max-width: 270px;" title="${item.cliente_nombre}">${item.cliente_nombre}</div>
+            <div class="small text-muted text-truncate" style="max-width: 270px;" title="${item.correo_destino || ''}">${item.correo_destino || 'Sin correo'}</div>
+          </td>
+          <td class="text-nowrap">
+            <span class="badge ${item.metodo === 'ETO' ? 'bg-warning text-dark' : 'bg-info text-dark'}">${item.metodo}</span>
+            ${item.ciclo ? `<span class="small text-muted ms-1">Ciclo ${item.ciclo}</span>` : ''}
+          </td>
+          <td class="text-nowrap">${formatoTag}</td>
+          <td class="text-nowrap">
+            <div>${badgeCert}</div>
+            <div class="mt-1"><span class="badge bg-${colorMail}" title="${item.detalle_correo || ''}">${labelMail}</span></div>
+          </td>
+          <td class="text-end text-nowrap">
+            <div class="btn-group btn-group-sm" role="group">
+              <a class="btn btn-outline-dark" href="/api/certificados/${item.id}/${nube ? 'documento' : 'pdf'}" target="_blank">${nube ? 'Documento' : modoWeb && item.estado_certificado === 'ANULADO' ? 'PDF original' : 'PDF'}</a>
+              <button class="btn btn-outline-secondary btn-duplicar" data-id="${item.id}" type="button">Reutilizar</button>
+              ${item.estado_certificado !== 'ANULADO' ? `
+                ${modoWeb ? '' : `<button class="btn btn-outline-primary btn-reenviar" data-id="${item.id}" data-correo="${item.correo_destino || ''}" type="button">Correo</button>`}
+                <button class="btn btn-outline-danger btn-anular" data-id="${item.id}" data-consecutivo="${item.consecutivo}" type="button">Anular</button>
+              ` : ''}
+            </div>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      tbody.querySelectorAll('.btn-duplicar').forEach(btn => {
+        btn.addEventListener('click', () => cargarCertificadoComoPlantilla(btn.dataset.id));
+      });
+
+      tbody.querySelectorAll('.btn-reenviar').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const correo = prompt('Correo de destino para enviar/reenviar el certificado:', btn.dataset.correo);
+          if (!correo) return;
+          const resp = await fetch(`/api/certificados/${btn.dataset.id}/reenviar`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ correo_destino: correo, modo_correo: 'outlook_borrador' }),
+          });
+          const res = await resp.json();
+          mostrarAlerta(res.ok ? 'success' : 'danger', res.detalle_correo || res.error);
+          cargarHistorial();
+        });
+      });
+
+      tbody.querySelectorAll('.btn-anular').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const motivo = prompt(`Motivo de anulación para ${btn.dataset.consecutivo} (quedará registrado en auditoría):`);
+          if (!motivo) return;
+          const resp = await fetch(`/api/certificados/${btn.dataset.id}/anular`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ motivo }),
+          });
+          const res = await resp.json();
+          mostrarAlerta(res.ok ? 'warning' : 'danger', res.ok ? `Certificado ${btn.dataset.consecutivo} marcado como ANULADO.` : res.error);
+          cargarHistorial();
+        });
+      });
+    }
+
+    function normalizarTextoBusqueda(valor) {
+      return String(valor || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es').trim();
+    }
+
+    function mostrarAlertaCliente(tipo, mensaje) {
+      document.getElementById('alertaClientes').innerHTML = `
+        <div class="alert alert-${tipo} alert-dismissible fade show py-2" role="alert">
+          ${mensaje}
+          <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>`;
+    }
+
+    function renderClientesModulo() {
+      const filtro = normalizarTextoBusqueda(document.getElementById('buscarClientes').value);
+      const filtrados = clientesModulo.filter(cliente => {
+        const texto = normalizarTextoBusqueda(`${cliente.razon_social} ${cliente.nit}`);
+        return texto.includes(filtro);
+      });
+      const manuales = clientesModulo.filter(cliente => cliente.origen.includes('Módulo') || cliente.origen.includes('módulo')).length;
+      const desdeExcel = clientesModulo.filter(cliente => cliente.origen.includes('Excel')).length;
+      document.getElementById('lblConteoClientes').textContent =
+        `${clientesModulo.length} clientes activos · ${manuales} en módulo local · ${desdeExcel} en Excel`;
+
+      const tbody = document.getElementById('tbodyClientes');
+      tbody.replaceChildren();
+      if (!filtrados.length) {
+        tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted py-4">No hay clientes que coincidan con la búsqueda.</td></tr>`;
+        return;
+      }
+
+      const catalogoActual = (BOOTSTRAP && BOOTSTRAP.catalogo_materiales) ? BOOTSTRAP.catalogo_materiales : {};
+      filtrados.forEach((cliente, idx) => {
+        const mats = catalogoActual[normalizarClaveJS(cliente.razon_social)] || [];
+        let matHtml = '<span class="text-muted small">Sin materiales</span>';
+        if (mats.length) {
+          const preview = mats.slice(0, 2).map(m =>
+            `<div class="small text-truncate" style="max-width: 260px;" title="${escapeHtml(m.descripcion)} | Ref: ${escapeHtml(m.referencia || 'N/A')} | Emp: ${escapeHtml(m.empaque || 'N/A')}"><strong>${escapeHtml(m.descripcion)}</strong> <span class="text-muted">(${escapeHtml(m.referencia || 'N/A')} · ${escapeHtml(m.empaque || 'N/A')})</span></div>`
+          ).join('');
+          const extra = mats.length > 2 ? `<span class="badge bg-info-subtle text-primary-emphasis border border-info-subtle">+${mats.length - 2} más (${mats.length} total)</span>` : '';
+          matHtml = `${preview}${extra}`;
+        }
+        const fila = document.createElement('tr');
+        fila.innerHTML = `
+          <td class="fw-semibold">${escapeHtml(cliente.razon_social)}</td>
+          <td class="text-nowrap">${escapeHtml(cliente.nit || '—')}</td>
+          <td class="text-break small">${escapeHtml(cliente.correo_principal || '—')}</td>
+          <td class="text-break small text-muted">${escapeHtml(cliente.correos_cc || '—')}</td>
+          <td>${matHtml}</td>
+          <td class="text-nowrap"><span class="badge bg-light text-dark border">${escapeHtml(cliente.origen)}</span></td>
+          <td class="text-end text-nowrap">
+            <div class="btn-group btn-group-sm" role="group">
+              <button class="btn btn-outline-primary btn-edit-cli" data-idx="${idx}" type="button">Editar</button>
+              <button class="btn btn-outline-danger btn-del-cli" data-idx="${idx}" type="button">Eliminar</button>
+            </div>
+          </td>
+        `;
+        tbody.appendChild(fila);
+      });
+
+      tbody.querySelectorAll('.btn-edit-cli').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const cli = filtrados[Number(btn.dataset.idx)];
+          if (!cli) return;
+          document.getElementById('clienteEditId').value = cli.local_id ? String(cli.local_id) : 'EXCEL';
+          document.getElementById('clienteEditId').dataset.origNombre = cli.razon_social || '';
+          document.getElementById('clienteEditId').dataset.origNit = cli.nit || '';
+          document.getElementById('nuevoClienteNombre').value = cli.razon_social || '';
+          document.getElementById('nuevoClienteNit').value = cli.nit || '';
+          document.getElementById('nuevoClienteCorreo').value = cli.correo_principal || '';
+          document.getElementById('nuevoClienteCc').value = cli.correos_cc || '';
+          document.getElementById('tituloFormCliente').textContent = cli.local_id ? 'Editar Cliente Local y Materiales' : 'Editar Cliente (Excel) y Materiales';
+          document.getElementById('btnGuardarCliente').textContent = 'Actualizar cliente';
+          document.getElementById('btnCancelarEdicionCliente').hidden = false;
+
+          const mats = ((BOOTSTRAP && BOOTSTRAP.catalogo_materiales) || {})[normalizarClaveJS(cli.razon_social)] || [];
+          cargarMaterialesEnEditorCliente(mats);
+          document.getElementById('cardEditorCliente')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      });
+
+      tbody.querySelectorAll('.btn-del-cli').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const cli = filtrados[Number(btn.dataset.idx)];
+          if (!cli) return;
+          if (!confirm(`¿Eliminar a "${cli.razon_social}" del directorio?`)) return;
+          try {
+            if (cli.local_id) {
+              const resp = await fetch(`/api/clientes/${cli.local_id}`, { method: 'DELETE' });
+              const data = await resp.json();
+              if (!resp.ok || !data.ok) throw new Error(data.error || 'No se pudo eliminar del módulo.');
+            }
+            if (cli.origen && cli.origen.includes('Excel')) {
+              const respEx = await fetch('/api/clientes/excel/eliminar', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ razon_social: cli.razon_social, nit: cli.nit || '' }),
+              });
+              const dataEx = await respEx.json();
+              if (!respEx.ok || !dataEx.ok) throw new Error(dataEx.error || 'No se pudo eliminar del Excel.');
+            }
+            mostrarAlertaCliente('warning', `Cliente "${cli.razon_social}" eliminado correctamente.`);
+            await cargarBootstrap(true);
+            await cargarModuloClientes(false);
+          } catch (error) {
+            mostrarAlertaCliente('danger', error.message);
+          }
+        });
+      });
+    }
+
+    function agregarFilaMatClienteEditor(mat = {}) {
+      const tbody = document.getElementById('tbodyMatClienteEditor');
+      if (!tbody) return;
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><input class="form-control form-control-sm" data-mfield="descripcion" value="${escapeHtml(mat.descripcion || '')}" placeholder="Descripción del material" /></td>
+        <td><input class="form-control form-control-sm" data-mfield="referencia" value="${escapeHtml(mat.referencia || '')}" placeholder="Referencia" /></td>
+        <td><input class="form-control form-control-sm" data-mfield="empaque" value="${escapeHtml(mat.empaque || '')}" placeholder="Empaque" /></td>
+        <td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger py-0 px-2 btn-del-mcli" title="Quitar">&times;</button></td>
+      `;
+      tr.querySelector('.btn-del-mcli').addEventListener('click', () => {
+        tr.remove();
+        actualizarConteoMatEditor();
+      });
+      tbody.appendChild(tr);
+      actualizarConteoMatEditor();
+    }
+
+    function actualizarConteoMatEditor() {
+      const lbl = document.getElementById('lblConteoMatEditor');
+      const total = document.querySelectorAll('#tbodyMatClienteEditor tr').length;
+      if (lbl) lbl.textContent = total ? `(${total} fila${total === 1 ? '' : 's'})` : '(opcional)';
+    }
+
+    function cargarMaterialesEnEditorCliente(mats = []) {
+      const tbody = document.getElementById('tbodyMatClienteEditor');
+      if (!tbody) return;
+      tbody.replaceChildren();
+      if (mats.length) {
+        mats.forEach(m => agregarFilaMatClienteEditor(m));
+      } else {
+        agregarFilaMatClienteEditor();
+      }
+    }
+
+    function obtenerMaterialesDeEditorCliente() {
+      const filas = document.querySelectorAll('#tbodyMatClienteEditor tr');
+      const resultado = [];
+      filas.forEach(tr => {
+        const desc = tr.querySelector('[data-mfield="descripcion"]')?.value.trim() || '';
+        const ref = tr.querySelector('[data-mfield="referencia"]')?.value.trim() || '';
+        const emp = tr.querySelector('[data-mfield="empaque"]')?.value.trim() || '';
+        if (desc) resultado.push({ descripcion: desc, referencia: ref, empaque: emp });
+      });
+      return resultado;
+    }
+
+    function resetFormClienteLocal() {
+      document.getElementById('formClienteLocal').reset();
+      document.getElementById('clienteEditId').value = '';
+      document.getElementById('tituloFormCliente').textContent = 'Registrar Cliente y Materiales';
+      document.getElementById('btnGuardarCliente').textContent = 'Guardar cliente';
+      document.getElementById('btnCancelarEdicionCliente').hidden = true;
+      cargarMaterialesEnEditorCliente([]);
+    }
+
+    document.getElementById('btnAgregarMatCliente')?.addEventListener('click', () => agregarFilaMatClienteEditor());
+    cargarMaterialesEnEditorCliente([]);
+
+    async function cargarModuloClientes(mostrarError = true) {
+      try {
+        const resp = await fetch('/api/clientes');
+        const data = await resp.json();
+        if (!resp.ok || !data.ok) throw new Error(data.error || 'No se pudo cargar el directorio de clientes.');
+        clientesModulo = data.items || [];
+        if (BOOTSTRAP && data.catalogo_materiales) {
+          BOOTSTRAP.catalogo_materiales = data.catalogo_materiales;
+        }
+        renderClientesModulo();
+      } catch (error) {
+        if (mostrarError) mostrarAlertaCliente('danger', error.message);
+      }
+    }
+
+    async function guardarClienteLocal(event) {
+      event.preventDefault();
+      const boton = document.getElementById('btnGuardarCliente');
+      const editId = document.getElementById('clienteEditId').value;
+      boton.disabled = true;
+      const cliente = {
+        razon_social: document.getElementById('nuevoClienteNombre').value.trim(),
+        nit: document.getElementById('nuevoClienteNit').value.trim(),
+        correo_principal: document.getElementById('nuevoClienteCorreo').value.trim(),
+        correos_cc: document.getElementById('nuevoClienteCc').value.trim(),
+        materiales: obtenerMaterialesDeEditorCliente(),
+      };
+
+      try {
+        let resp;
+        if (editId === 'EXCEL') {
+          const editEl = document.getElementById('clienteEditId');
+          resp = await fetch('/api/clientes/excel/actualizar', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              ...cliente,
+              original_razon_social: editEl.dataset.origNombre || '',
+              original_nit: editEl.dataset.origNit || '',
+            }),
+          });
+        } else {
+          const url = editId ? `/api/clientes/${editId}` : '/api/clientes';
+          const method = editId ? 'PUT' : 'POST';
+          resp = await fetch(url, {
+            method,
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(cliente),
+          });
+        }
+        const data = await resp.json();
+        if (!resp.ok || !data.ok) {
+          mostrarAlertaCliente('danger', data.error || 'No se pudo guardar el cliente.');
+          return;
+        }
+
+        resetFormClienteLocal();
+        mostrarAlertaCliente('success', `Cliente ${data.cliente.razon_social} guardado correctamente.`);
+        await cargarBootstrap(true);
+        await cargarModuloClientes(false);
+      } catch (error) {
+        mostrarAlertaCliente('danger', error.message || 'No se pudo guardar el cliente.');
+      } finally {
+        boton.disabled = false;
+      }
+    }
+
+    // Buscador dinámico de clientes (flotante para no ser recortado por card-section)
+    const buscarClienteInput = document.getElementById('buscarClienteInput');
+    const dropdownClientes = document.getElementById('dropdownClientes');
+    if (dropdownClientes && dropdownClientes.parentElement !== document.body) {
+      dropdownClientes.classList.add('floating-mat');
+      document.body.appendChild(dropdownClientes);
+    }
+
+    function posicionarDropdownClientes() {
+      const rect = buscarClienteInput.getBoundingClientRect();
+      dropdownClientes.style.left = `${Math.max(8, rect.left)}px`;
+      dropdownClientes.style.top = `${rect.bottom + 2}px`;
+      dropdownClientes.style.width = `${Math.max(360, rect.width)}px`;
+    }
+
+    function seleccionarCliente(c) {
+      buscarClienteInput.value = c.razon_social;
+      document.getElementById('cliente_nombre').value = c.razon_social || '';
+      document.getElementById('cliente_nit').value = c.nit || '';
+      document.getElementById('correo_destino').value = c.correo_principal || '';
+      document.getElementById('correo_cc').value = c.correos_cc || '';
+      dropdownClientes.classList.add('d-none');
+      actualizarBadgeMaterialesCliente();
+    }
+
+    function renderDropdownClientes(texto) {
+      const lista = (BOOTSTRAP && BOOTSTRAP.clientes) ? BOOTSTRAP.clientes : [];
+      const q = normalizarClaveJS(texto);
+      const filtrados = q
+        ? lista.filter(c => normalizarClaveJS(`${c.razon_social} ${c.nit || ''}`).includes(q))
+        : lista.slice(0, 25);
+
+      posicionarDropdownClientes();
+      if (!filtrados.length) {
+        dropdownClientes.innerHTML = '<div class="suggest-empty">No se encontraron clientes. Puedes escribir la razón social manualmente abajo.</div>';
+        dropdownClientes.classList.remove('d-none');
+        return;
+      }
+
+      const maxMostrar = 25;
+      const visibles = filtrados.slice(0, maxMostrar);
+      dropdownClientes.innerHTML = visibles.map((c, idx) => {
+        const mats = (BOOTSTRAP.catalogo_materiales || {})[normalizarClaveJS(c.razon_social)] || [];
+        const badgeMat = mats.length ? ` · <span class="text-primary fw-semibold">${mats.length} mat.</span>` : '';
+        const nitTxt = c.nit ? `NIT: ${escapeHtml(c.nit)}` : 'NIT pendiente';
+        const mailTxt = c.correo_principal ? ` · ${escapeHtml(c.correo_principal)}` : '';
+        return `
+          <div class="suggest-item" data-cli-idx="${idx}">
+            <div class="suggest-title">${escapeHtml(c.razon_social)}</div>
+            <div class="suggest-meta">${nitTxt}${mailTxt}${badgeMat}</div>
+          </div>
+        `;
+      }).join('') + (filtrados.length > maxMostrar
+        ? `<div class="suggest-empty">Mostrando ${maxMostrar} de ${filtrados.length} clientes. Sigue escribiendo para filtrar...</div>`
+        : '');
+
+      dropdownClientes.querySelectorAll('.suggest-item').forEach((el, idx) => {
+        el.addEventListener('mousedown', (ev) => {
+          ev.preventDefault();
+          seleccionarCliente(visibles[idx]);
+        });
+      });
+      dropdownClientes.classList.remove('d-none');
+    }
+
+    buscarClienteInput.addEventListener('focus', () => renderDropdownClientes(buscarClienteInput.value));
+    buscarClienteInput.addEventListener('input', () => renderDropdownClientes(buscarClienteInput.value));
+    buscarClienteInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        dropdownClientes.classList.add('d-none');
+      } else if (e.key === 'Enter') {
+        const primer = dropdownClientes.querySelector('.suggest-item');
+        if (primer && !dropdownClientes.classList.contains('d-none')) {
+          e.preventDefault();
+          primer.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+        }
+      }
+    });
+    buscarClienteInput.addEventListener('blur', () => {
+      setTimeout(() => dropdownClientes.classList.add('d-none'), 140);
+    });
+    document.getElementById('cliente_nombre').addEventListener('input', actualizarBadgeMaterialesCliente);
+    window.addEventListener('scroll', cerrarSugerenciasMaterial, true);
+
+    ['btnMetodoEto', 'btnMetodoVapor'].forEach(id => {
+      document.getElementById(id).addEventListener('click', (e) => {
+        const nuevoMetodo = e.currentTarget.dataset.metodo;
+        document.getElementById('equipo').value = '';
+        renderParametrosMetodo(nuevoMetodo);
+      });
+    });
+
+    document.getElementById('btnLimpiarFormulario').addEventListener('click', () => {
+      buscarClienteInput.value = '';
+      dropdownClientes.classList.add('d-none');
+      document.getElementById('cliente_nombre').value = '';
+      document.getElementById('cliente_nit').value = '';
+      document.getElementById('correo_destino').value = '';
+      document.getElementById('correo_cc').value = '';
+      document.getElementById('ciclo').value = '';
+      limpiarVigencia();
+      actualizarBadgeMaterialesCliente();
+      const tbodyMat = document.querySelector('#tablaMateriales tbody');
+      tbodyMat.innerHTML = '';
+      agregarFilaMaterial();
+      renderParametrosMetodo(document.getElementById('metodo').value);
+    });
+
+    document.getElementById('fecha_esterilizacion').addEventListener('input', actualizarVencimiento);
+    document.getElementById('vigencia_meses').addEventListener('input', () => {
+      document.getElementById('fecha_vencimiento').value = '';
+      actualizarVencimiento();
+    });
+    document.getElementById('fecha_vencimiento').addEventListener('input', () => {
+      document.getElementById('vigencia_meses').value = '';
+      actualizarVencimiento();
+    });
+    document.querySelectorAll('[data-vigencia-meses]').forEach(boton => {
+      boton.addEventListener('click', () => {
+        document.getElementById('vigencia_meses').value = boton.dataset.vigenciaMeses;
+        actualizarVencimiento();
+      });
+    });
+
+    document.getElementById('btnAgregarMaterial').addEventListener('click', () => agregarFilaMaterial());
+
+    // Pegar múltiples filas directamente desde Excel (Ctrl + V) en la tabla de materiales
+    document.querySelector('#tablaMateriales tbody').addEventListener('paste', (e) => {
+      const texto = (e.clipboardData || window.clipboardData)?.getData('text') || '';
+      if (!texto.includes('\t') && !texto.includes('\n')) return;
+      const lineas = texto.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n').filter(l => l.trim() !== '');
+      if (lineas.length <= 1 && !texto.includes('\t')) return;
+      e.preventDefault();
+
+      const campos = [
+        'descripcion', 'referencia', 'lote', 'cantidad',
+        'empaque', 'muestras_retencion', 'muestras_cliente', 'muestras_laboratorio'
+      ];
+      const tbody = document.querySelector('#tablaMateriales tbody');
+      const filaActual = e.target.closest('tr');
+      const filaVacia = filaActual && Array.from(filaActual.querySelectorAll('input')).every(inp => !inp.value.trim());
+      if (filaVacia) filaActual.remove();
+
+      lineas.forEach(linea => {
+        const cols = linea.split('\t');
+        const datos = {};
+        campos.forEach((campo, i) => {
+          datos[campo] = (cols[i] || '').trim();
+        });
+        agregarFilaMaterial(datos);
+      });
+    });
+
+    document.querySelectorAll('.firma-input').forEach(input => {
+      input.addEventListener('change', event => {
+        const archivo = event.target.files?.[0];
+        if (archivo) subirFirma(event.target.dataset.rol, archivo);
+        event.target.value = '';
+      });
+    });
+
+    document.querySelectorAll('.btn-quitar-firma').forEach(btn => {
+      btn.addEventListener('click', () => eliminarFirma(btn.dataset.rol));
+    });
+
+    document.getElementById('selloInputArchivo').addEventListener('change', (e) => {
+      const archivo = e.target.files?.[0];
+      if (archivo) subirFirma('sello_calidad', archivo);
+      e.target.value = '';
+    });
+
+    document.getElementById('btnRestaurarSello').addEventListener('click', () => {
+      eliminarFirma('sello_calidad');
+    });
+
+    async function subirExcelClientes(archivo) {
+      const formData = new FormData();
+      formData.append('archivo', archivo);
+      try {
+        const resp = await fetch('/api/clientes/excel', { method: 'POST', body: formData });
+        const data = await resp.json();
+        if (!resp.ok || !data.ok) throw new Error(data.error || 'No se pudo importar el archivo Excel.');
+        await cargarBootstrap(true);
+        await cargarModuloClientes(false);
+        const msg = `Excel importado correctamente: <strong>${data.importados}</strong> clientes cargados en <code>datos/clientes.xlsx</code> (Total activos: ${data.total}).`;
+        mostrarAlerta('success', msg);
+        if (document.getElementById('tabClientes').classList.contains('active')) {
+          mostrarAlertaCliente('success', `Se importaron ${data.importados} clientes desde el archivo Excel.`);
+        }
+      } catch (error) {
+        mostrarAlerta('danger', error.message);
+        if (document.getElementById('tabClientes').classList.contains('active')) {
+          mostrarAlertaCliente('danger', error.message);
+        }
+      }
+    }
+
+    async function abrirCarpetaLocal(destino) {
+      try {
+        const resp = await fetch('/api/abrir-carpeta', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ destino }),
+        });
+        const data = await resp.json();
+        if (!resp.ok || !data.ok) throw new Error(data.error || 'No se pudo abrir la carpeta.');
+      } catch (error) {
+        mostrarAlerta('danger', error.message);
+      }
+    }
+
+    document.getElementById('inputSubirExcelClientes').addEventListener('change', (e) => {
+      const archivo = e.target.files?.[0];
+      if (archivo) subirExcelClientes(archivo);
+      e.target.value = '';
+    });
+
+    async function guardarExcelNativo(endpoint, btn, textoOriginal, esModuloClientes = false) {
+      btn.disabled = true;
+      btn.textContent = 'Elige dónde guardar…';
+      try {
+        const resp = await fetch(endpoint, { method: 'POST' });
+        const data = await resp.json();
+        if (data.cancelado) return;
+        if (!resp.ok || !data.ok) throw new Error(data.error || 'No se pudo guardar el archivo Excel.');
+        const msg = `Archivo Excel guardado en: <code>${data.ruta}</code>`;
+        if (esModuloClientes) {
+          mostrarAlertaCliente('success', msg);
+        } else {
+          mostrarAlerta('success', msg);
+        }
+      } catch (error) {
+        if (esModuloClientes) {
+          mostrarAlertaCliente('danger', error.message);
+        } else {
+          mostrarAlerta('danger', error.message);
+        }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = textoOriginal;
+      }
+    }
+
+    document.getElementById('btnDescargarExcelClientes').addEventListener('click', (e) => {
+      if (modoWeb) {
+        window.location.assign('/api/clientes/excel');
+        return;
+      }
+      guardarExcelNativo('/api/clientes/excel/guardar-como', e.currentTarget, 'Descargar Base Clientes (.xlsx)', true);
+    });
+
+    document.getElementById('btnDescargarExcelAuditoria').addEventListener('click', (e) => {
+      if (modoWeb) {
+        window.location.assign('/api/auditoria/excel');
+        return;
+      }
+      guardarExcelNativo('/api/auditoria/excel/guardar-como', e.currentTarget, 'Descargar Registro_Auditoria.xlsx', false);
+    });
+
+    if (!modoWeb) document.getElementById('btnExportarBackupZip').addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      btn.textContent = 'Empaquetando respaldo…';
+      try {
+        const resp = await fetch('/api/backup/exportar', { method: 'POST' });
+        const data = await resp.json();
+        if (data.cancelado) return;
+        if (!resp.ok || !data.ok) throw new Error(data.error || 'No se pudo crear la copia de seguridad.');
+        mostrarAlertaFormato('success', `Copia de seguridad creada (${data.archivos} archivos) en: <code>${data.ruta}</code>`);
+      } catch (error) {
+        mostrarAlertaFormato('danger', error.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Crear Copia de Seguridad (.zip)';
+      }
+    });
+
+    document.getElementById('inputRestaurarBackupZip').addEventListener('change', async (e) => {
+      const archivo = e.target.files?.[0];
+      e.target.value = '';
+      if (!archivo) return;
+      if (!confirm('¿Restaurar esta copia de seguridad? Se actualizarán los datos locales, firmas, clientes y PDFs con el contenido del archivo .zip.')) return;
+      const formData = new FormData();
+      formData.append('archivo', archivo);
+      try {
+        const resp = await fetch('/api/backup/restaurar', { method: 'POST', body: formData });
+        const data = await resp.json();
+        if (!resp.ok || !data.ok) throw new Error(data.error || 'No se pudo restaurar el respaldo.');
+        mostrarAlertaFormato('success', `Respaldo restaurado correctamente (${data.archivos} archivos). Recargando sistema…`);
+        await cargarBootstrap();
+        await cargarControlFormato();
+      } catch (error) {
+        mostrarAlertaFormato('danger', error.message);
+      }
+    });
+
+    const titulosModulo = {
+      tabNuevoBtn: 'Emisión de Certificados de Esterilización',
+      tabHistorialBtn: 'Bitácora Oficial y Trazabilidad de Auditoría',
+      tabClientesBtn: 'Directorio Maestro de Clientes',
+      tabControlFormatoBtn: 'Control Documental del Formato y Parámetros',
+    };
+    Object.entries(titulosModulo).forEach(([btnId, titulo]) => {
+      document.getElementById(btnId).addEventListener('shown.bs.tab', () => {
+        document.getElementById('topbarModuleTitle').textContent = titulo;
+      });
+    });
+
+    document.getElementById('btnAbrirCarpetaSalida').addEventListener('click', () => abrirCarpetaLocal('salida'));
+    document.getElementById('btnAbrirCarpetaAuditoria').addEventListener('click', () => abrirCarpetaLocal('salida'));
+    document.getElementById('btnAbrirCarpetaDatos').addEventListener('click', () => abrirCarpetaLocal('datos'));
+
+    document.getElementById('btnRecargarExcel').addEventListener('click', async () => {
+      await cargarBootstrap(true);
+      if (document.getElementById('tabClientes').classList.contains('active')) {
+        await cargarModuloClientes(false);
+      }
+    });
+
+    document.getElementById('tabHistorialBtn').addEventListener('shown.bs.tab', cargarHistorial);
+    document.getElementById('tabClientesBtn').addEventListener('shown.bs.tab', () => cargarModuloClientes());
+    document.getElementById('tabControlFormatoBtn').addEventListener('shown.bs.tab', cargarControlFormato);
+    document.getElementById('formControlFormato').addEventListener('submit', guardarControlFormato);
+    document.getElementById('formConsecutivo').addEventListener('submit', guardarConsecutivo);
+    document.getElementById('formProtocolosConfig').addEventListener('submit', guardarProtocolosConfig);
+    document.getElementById('btnActualizarClientes').addEventListener('click', () => cargarModuloClientes());
+    document.getElementById('buscarClientes').addEventListener('input', renderClientesModulo);
+    document.getElementById('formClienteLocal').addEventListener('submit', guardarClienteLocal);
+    document.getElementById('btnCancelarEdicionCliente').addEventListener('click', resetFormClienteLocal);
+    document.getElementById('btnRefrescarHistorial').addEventListener('click', cargarHistorial);
+
+    document.getElementById('buscarHistorial').addEventListener('input', () => {
+      clearTimeout(temporizadorBusquedaHistorial);
+      paginaHistorial = 1;
+      temporizadorBusquedaHistorial = setTimeout(cargarHistorial, 250);
+    });
+
+    ['filtroMetodoHistorial', 'filtroEstadoHistorial', 'filtroDesdeHistorial', 'filtroHastaHistorial'].forEach(id => {
+      document.getElementById(id).addEventListener('change', () => {
+        paginaHistorial = 1;
+        cargarHistorial();
+      });
+    });
+
+    document.getElementById('btnLimpiarFiltrosHistorial').addEventListener('click', () => {
+      document.getElementById('buscarHistorial').value = '';
+      document.getElementById('filtroMetodoHistorial').value = '';
+      document.getElementById('filtroEstadoHistorial').value = '';
+      document.getElementById('filtroDesdeHistorial').value = '';
+      document.getElementById('filtroHastaHistorial').value = '';
+      paginaHistorial = 1;
+      cargarHistorial();
+    });
+
+    document.getElementById('btnPaginaAnterior').addEventListener('click', () => {
+      if (paginaHistorial > 1) {
+        paginaHistorial -= 1;
+        cargarHistorial();
+      }
+    });
+
+    document.getElementById('btnPaginaSiguiente').addEventListener('click', () => {
+      if (paginaHistorial < totalPaginasHistorial) {
+        paginaHistorial += 1;
+        cargarHistorial();
+      }
+    });
+
+    document.getElementById('btnPreview').addEventListener('click', async () => {
+      if (!document.getElementById('vigencia_meses').reportValidity() ||
+          !document.getElementById('fecha_vencimiento').reportValidity()) return;
+      const payload = recolectarPayload();
+      const resp = await fetch('/api/preview', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await resp.json();
+      if (!data.ok) {
+        mostrarAlerta('danger', data.error);
+        return;
+      }
+      document.getElementById('iframePreview').srcdoc = data.html;
+      modalPreview.show();
+    });
+
+    document.getElementById('formCertificado').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = modoWeb
+        ? document.getElementById('btnSoloGuardarPdf')
+        : e.submitter || document.getElementById('btnGuardarBorrador');
+      if (btn.disabled) return;
+      const payload = { ...recolectarPayload(), modo_correo: btn.value };
+      if (btn.value === 'outlook_enviar' &&
+          !confirm(`¿Enviar el certificado directamente a ${payload.correo_destino || 'el destinatario indicado'}?`)) return;
+
+      const botones = e.currentTarget.querySelectorAll('button[type="submit"]');
+      const etiqueta = btn.textContent;
+      botones.forEach(boton => { boton.disabled = true; });
+      btn.textContent = nube ? 'Registrando certificado…' : 'Generando PDF…';
+      try {
+        const resp = await fetch('/api/certificados', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await resp.json();
+        if (!data.ok) {
+          mostrarAlerta('danger', data.error);
+          return;
+        }
+        const tipo = data.estado_correo === 'ERROR' ? 'warning' : 'success';
+        mostrarAlerta(
+          tipo,
+          `<strong>Certificado ${data.consecutivo} emitido y registrado en auditoría.</strong><br>` +
+          (modoWeb ? '' : `Archivo PDF: <code>${data.pdf_path}</code><br>`) +
+          `Despacho (${data.estado_correo}): ${data.detalle_correo} ` +
+          `— <a href="${data.documento_url}" target="_blank" class="alert-link">${nube ? 'Abrir documento' : 'Abrir PDF Oficial'}</a>`
+        );
+        document.getElementById('consecutivo').value = data.siguiente_consecutivo;
+        limpiarVigencia();
+        actualizarKpis(data.kpis, data.siguiente_consecutivo);
+      } catch {
+        mostrarAlerta('danger', 'No se pudo completar la solicitud. Revisa el historial antes de reintentar.');
+      } finally {
+        botones.forEach(boton => { boton.disabled = false; });
+        btn.textContent = etiqueta;
+      }
+    });
+
+    cargarBootstrap();
+  </script>
+</body>
+</html>
