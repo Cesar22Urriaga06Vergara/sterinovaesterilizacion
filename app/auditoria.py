@@ -468,7 +468,7 @@ class AuditoriaRepo:
     ) -> None:
         enviado_at = (
             datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-            if estado_correo in {"ENVIADO", "BORRADOR_OUTLOOK"}
+            if estado_correo in {"ENVIADO", "BORRADOR_OUTLOOK", "ENVIO_PARCIAL"}
             else ""
         )
         with self._connect() as conn:

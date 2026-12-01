@@ -25,13 +25,15 @@ from app.clientes_excel import (
 )
 from app.config import AppConfig, get_bundle_dir, load_config
 from app.correo_service import ResultadoEnvio, despachar_certificado
-from app.pdf_service import generar_pdf_certificado, renderizar_html_certificado
+from app.pdf_service import generar_pdf_certificado, nombre_archivo_seguro, renderizar_html_certificado
+from app.servicios_nube import preparar_mensaje
 from app.reglas import (
     cargar_protocolos,
     fecha_vencimiento,
     guardar_protocolos,
     preparar_informacion_tecnica,
 )
+from app.respaldo_nube import LIMITE_ZIP, empaquetar_respaldo, leer_respaldo
 
 
 def _clave_cliente(valor: str) -> str:
@@ -226,6 +228,9 @@ def create_app(
     nube: bool = False,
     repositorio: AuditoriaRepo | None = None,
     sellos=None,
+    render_pdf=None,
+    enviar_smtp=None,
+    remitente: str = "",
 ) -> Flask:
     cfg = config if config is not None else load_config()
     repo = repositorio if repositorio is not None else AuditoriaRepo(cfg.auditoria_db, cfg.auditoria_xlsx)
@@ -242,17 +247,27 @@ def create_app(
         return render_template(
             "index.html", modo_web=modo_web, nube=nube,
             carga_sello=not nube or sellos is not None, nonce=g.get("nonce", ""),
+            pdf_nube=render_pdf is not None, smtp_nube=render_pdf is not None and enviar_smtp is not None,
+            respaldo_nube=nube and hasattr(repo, "exportar_respaldo"),
         )
 
     def renderizar_documento(snapshot, incluir_sello):
-        sello = snapshot.get("firmas", {}).get("sello_calidad") or {}
-        if nube and incluir_sello and sello.get("nombre_archivo"):
-            if sellos is None:
-                raise RuntimeError("El almacenamiento privado de sellos no está configurado.")
-            identificador = sello["nombre_archivo"]
-            contenido = sellos.leer(identificador)
-            (cfg.firmas_dir / identificador).write_bytes(contenido)
+        if nube:
+            for rol, firma in snapshot.get("firmas", {}).items():
+                if rol == "sello_calidad" and not incluir_sello:
+                    continue
+                identificador = firma.get("nombre_archivo", "")
+                if re.fullmatch(r"[a-f0-9]{64}\.(?:png|jpg)", identificador):
+                    if sellos is None:
+                        raise RuntimeError("El almacenamiento privado de imágenes no está configurado.")
+                    (cfg.firmas_dir / identificador).write_bytes(sellos.leer(identificador))
         return renderizar_html_certificado(snapshot, cfg, incluir_sello=incluir_sello)
+
+    def renderizar_registro(item):
+        snapshot = json.loads(item["snapshot_json"])
+        if item["estado_certificado"] == "ANULADO":
+            snapshot["anulado_motivo"] = item["motivo_anulacion"]
+        return renderizar_documento(snapshot, bool(snapshot.get("incluir_sello")))
 
     def descargar_excel(ruta: Path, nombre: str):
         contenido = io.BytesIO(ruta.read_bytes()) if nube else ruta
@@ -436,7 +451,14 @@ def create_app(
     @app.get("/api/backup/exportar")
     def api_descargar_backup():
         if nube:
-            return jsonify({"ok": False, "error": "Descarga el registro de auditoría y los PDF por separado."}), 409
+            if not hasattr(repo, "exportar_respaldo"):
+                return jsonify({"ok": False, "error": "El respaldo requiere el repositorio de TiDB."}), 409
+            try:
+                respaldo = empaquetar_respaldo(repo.exportar_respaldo(), sellos)
+            except ValueError as exc:
+                return jsonify({"ok": False, "error": str(exc)}), 400
+            return send_file(respaldo, mimetype="application/zip", as_attachment=True,
+                             download_name=f"Respaldo_Sterinova_Web_{date.today().isoformat()}.zip")
         repo.exportar_excel()
         respaldo = io.BytesIO()
         escribir_respaldo(respaldo)
@@ -476,11 +498,21 @@ def create_app(
 
     @app.post("/api/backup/restaurar")
     def api_restaurar_backup():
-        if nube:
-            return jsonify({"ok": False, "error": "La restauración ZIP está disponible en la edición local."}), 409
         archivo = request.files.get("archivo")
         if archivo is None or not archivo.filename:
             return jsonify({"ok": False, "error": "Selecciona un archivo de respaldo (.zip)"}), 400
+        if nube:
+            if not hasattr(repo, "restaurar_respaldo"):
+                return jsonify({"ok": False, "error": "La restauración requiere el repositorio de TiDB."}), 409
+            contenido = archivo.stream.read(LIMITE_ZIP + 1)
+            if len(contenido) > LIMITE_ZIP:
+                return jsonify({"ok": False, "error": "El archivo supera el límite del respaldo web."}), 413
+            try:
+                tablas, imagenes = leer_respaldo(contenido)
+                repo.restaurar_respaldo(tablas, imagenes, sellos)
+            except ValueError as exc:
+                return jsonify({"ok": False, "error": str(exc)}), 400
+            return jsonify({"ok": True, "archivos": 1 + len(imagenes)})
         contenido = archivo.stream.read()
         if not contenido or not contenido.startswith(b"PK\x03\x04"):
             return jsonify({"ok": False, "error": "El archivo seleccionado no es un ZIP válido"}), 400
@@ -524,9 +556,9 @@ def create_app(
         if not re.fullmatch(r"[a-f0-9]{64}\.(?:png|jpg)", nombre_archivo):
             return jsonify({"ok": False, "error": "Imagen de firma no válida"}), 404
         if nube:
-            sello = repo.listar_firmas().get("sello_calidad") or {}
-            if sellos is None or sello.get("nombre_archivo") != nombre_archivo:
-                return jsonify({"ok": False, "error": "Sello no encontrado"}), 404
+            activos = {firma["nombre_archivo"] for firma in repo.listar_firmas().values()}
+            if sellos is None or nombre_archivo not in activos:
+                return jsonify({"ok": False, "error": "Imagen no encontrada"}), 404
             mime = "image/png" if nombre_archivo.endswith(".png") else "image/jpeg"
             return send_file(io.BytesIO(sellos.leer(nombre_archivo)), mimetype=mime)
         ruta = cfg.firmas_dir / nombre_archivo
@@ -537,7 +569,7 @@ def create_app(
 
     @app.post("/api/firmas/<rol>")
     def api_subir_firma(rol: str):
-        if nube and (rol != "sello_calidad" or sellos is None):
+        if nube and sellos is None:
             return jsonify({"ok": False, "error": "La carga de esta imagen no está habilitada."}), 409
         roles = {"elaborado_por", "verificado_por", "aprobado_por", "sello_calidad"}
         if rol not in roles:
@@ -570,7 +602,7 @@ def create_app(
 
     @app.delete("/api/firmas/<rol>")
     def api_eliminar_firma(rol: str):
-        if nube and (rol != "sello_calidad" or sellos is None):
+        if nube and sellos is None:
             return jsonify({"ok": False, "error": "La edición de esta imagen no está habilitada."}), 409
         roles = {"elaborado_por", "verificado_por", "aprobado_por", "sello_calidad"}
         if rol not in roles:
@@ -964,18 +996,19 @@ def create_app(
         item = repo.obtener(cert_id) if nube else None
         if not item:
             return jsonify({"ok": False, "error": "Documento no encontrado"}), 404
-        snapshot = json.loads(item["snapshot_json"])
-        if item["estado_certificado"] == "ANULADO":
-            snapshot["anulado_motivo"] = item["motivo_anulacion"]
-        return renderizar_documento(snapshot, bool(snapshot.get("incluir_sello")))
+        return renderizar_registro(item)
 
     @app.get("/api/certificados/<int:cert_id>/pdf")
     def api_descargar_pdf(cert_id: int):
-        if nube:
+        if nube and render_pdf is None:
             return jsonify({"ok": False, "error": "Abre el documento para imprimirlo desde el navegador."}), 404
         item = repo.obtener(cert_id)
         if not item:
             return jsonify({"ok": False, "error": "Certificado no encontrado"}), 404
+        if nube:
+            nombre = nombre_archivo_seguro(item["consecutivo"]) + ".pdf"
+            return send_file(io.BytesIO(render_pdf(renderizar_registro(item))), mimetype="application/pdf",
+                             as_attachment=True, download_name=nombre)
         pdf_path = Path(item["pdf_path"])
         if modo_web and not pdf_path.resolve().is_relative_to(cfg.pdf_dir.resolve()):
             return jsonify({"ok": False, "error": "El PDF no pertenece al archivo del piloto."}), 404
@@ -985,7 +1018,7 @@ def create_app(
 
     @app.post("/api/certificados/<int:cert_id>/reenviar")
     def api_reenviar(cert_id: int):
-        if modo_web:
+        if modo_web and not nube:
             return jsonify({"ok": False, "error": "El envío de correo está desactivado en el piloto web."}), 409
         item = repo.obtener(cert_id)
         if not item:
@@ -997,6 +1030,40 @@ def create_app(
         correo_destino = str(payload.get("correo_destino") or item["correo_destino"]).strip()
         correo_cc = str(payload.get("correo_cc") if "correo_cc" in payload else item["correo_cc"]).strip()
         modo = str(payload.get("modo_correo") or cfg.correo_modo).strip().lower()
+        if nube:
+            if render_pdf is None or modo not in {"eml", "smtp"} or (modo == "smtp" and enviar_smtp is None):
+                return jsonify({"ok": False, "error": "Esta opción de correo todavía no está configurada."}), 409
+            try:
+                correo_cfg = cargar_protocolos(cfg.protocolos_json).get("correo_config") or {}
+                copias = validar_correos(correo_cc) + validar_correos(str(correo_cfg.get("cc_institucional", "")))
+                correo_cc = "; ".join(dict.fromkeys(copias))
+                nombre = nombre_archivo_seguro(item["consecutivo"])
+                mensaje = preparar_mensaje(item, correo_destino, correo_cc, remitente,
+                                           render_pdf(renderizar_registro(item)), nombre + ".pdf")
+                if modo == "eml":
+                    mensaje["X-Unsent"] = "1"
+                    if item["estado_correo"] not in {"ENVIADO", "ENVIO_PARCIAL"}:
+                        repo.actualizar_estado_correo(cert_id, estado_correo="BORRADOR_WEB",
+                                                     detalle="Borrador preparado para descargar.",
+                                                     correo_destino=correo_destino, correo_cc=correo_cc)
+                    return send_file(io.BytesIO(mensaje.as_bytes()), mimetype="message/rfc822",
+                                     as_attachment=True, download_name=nombre + ".eml")
+                rechazados = enviar_smtp(mensaje)
+                estado = "ENVIO_PARCIAL" if rechazados else "ENVIADO"
+                detalle = (
+                    "El servidor SMTP rechazó parte de los destinatarios. Revisa la lista antes de reenviar."
+                    if rechazados else "El servidor SMTP aceptó el mensaje."
+                )
+            except ValueError as exc:
+                return jsonify({"ok": False, "error": str(exc)}), 400
+            except Exception:
+                app.logger.warning("No se pudo confirmar el despacho del certificado %s", cert_id)
+                estado, detalle = "ERROR", "No se pudo confirmar el despacho. Revisa el buzón antes de reintentar."
+            if modo == "eml":
+                return jsonify({"ok": False, "error": detalle}), 502
+            repo.actualizar_estado_correo(cert_id, estado_correo=estado, detalle=detalle,
+                                         correo_destino=correo_destino, correo_cc=correo_cc)
+            return jsonify({"ok": estado == "ENVIADO", "estado_correo": estado, "detalle_correo": detalle})
         if modo not in {"outlook_borrador", "outlook_enviar"}:
             return jsonify({"ok": False, "error": "El modo de correo no está disponible"}), 400
 

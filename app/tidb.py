@@ -10,6 +10,7 @@ from pymysql.constants import CLIENT
 from pymysql.cursors import DictCursor
 
 from app.auditoria import AuditoriaRepo
+from app.respaldo_nube import TABLAS
 
 
 class Fila(dict):
@@ -88,3 +89,39 @@ class AuditoriaTiDB(AuditoriaRepo):
     def transaccion_escritura(self, timeout=5):
         # La transacción y el bloqueo se abren antes de cargar el estado de la solicitud.
         yield g.tidb
+
+    def exportar_respaldo(self):
+        return {tabla: g.tidb.execute(f"SELECT * FROM {tabla}").fetchall() for tabla in TABLAS}
+
+    def restaurar_respaldo(self, tablas, imagenes, sellos):
+        for tabla in TABLAS:
+            filtro = {
+                "app_estado": "WHERE clave <> 'escritura'",
+                "control_formato_revisiones": "WHERE id <> 1 OR vigente <> 1 OR version <> '05' OR codigo <> 'R-AQ-09'",
+            }.get(tabla, "")
+            if g.tidb.execute(f"SELECT 1 FROM {tabla} {filtro} LIMIT 1").fetchone():
+                raise ValueError("La restauración requiere una base recién inicializada, sin registros de trabajo.")
+        if not any(fila.get("clave") == "escritura" for fila in tablas["app_estado"]):
+            raise ValueError("El respaldo no incluye el control de escritura.")
+        if sum(fila.get("vigente") == 1 for fila in tablas["control_formato_revisiones"]) != 1:
+            raise ValueError("El respaldo debe tener exactamente un formato vigente.")
+        for tabla, filas in tablas.items():
+            columnas = [
+                fila["Field"] for fila in g.tidb.execute(f"SHOW COLUMNS FROM {tabla}").fetchall()
+                if fila["Field"] != "nit_unico"
+            ]
+            for fila in filas:
+                if set(fila) - {"nit_unico"} != set(columnas):
+                    raise ValueError(f"Las columnas de {tabla} no coinciden con la base.")
+        if imagenes and sellos is None:
+            raise ValueError("Configura R2 antes de restaurar un respaldo con imágenes.")
+        for id_, imagen in imagenes.items():
+            sellos.guardar(id_, imagen)
+        for tabla in TABLAS:
+            g.tidb.execute(f"DELETE FROM {tabla}")
+            for fila in tablas[tabla]:
+                columnas = [columna for columna in fila if columna != "nit_unico"]
+                nombres = ", ".join(f"`{columna}`" for columna in columnas)
+                valores = ", ".join("?" for _ in columnas)
+                g.tidb.execute(f"INSERT INTO {tabla} ({nombres}) VALUES ({valores})",
+                               tuple(fila[columna] for columna in columnas))

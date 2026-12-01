@@ -603,7 +603,7 @@
     }
   </style>
 </head>
-<body data-modo-web="{{ 'si' if modo_web else 'no' }}" data-nube="{{ 'si' if nube else 'no' }}">
+<body data-modo-web="{{ 'si' if modo_web else 'no' }}" data-nube="{{ 'si' if nube else 'no' }}" data-pdf-nube="{{ 'si' if pdf_nube else 'no' }}" data-smtp-nube="{{ 'si' if smtp_nube else 'no' }}">
   <div class="app-shell">
     <!-- ==================== SIDEBAR CORPORATIVO ==================== -->
     <aside class="app-sidebar">
@@ -978,7 +978,7 @@
 
               <div class="action-footer-card d-flex flex-wrap align-items-center justify-content-end gap-2">
                 {% if modo_web %}
-                <span class="small text-muted me-auto">Piloto web · Datos de prueba · Correo desactivado</span>
+                {% if not nube %}<span class="small text-muted me-auto">Piloto web · Datos de prueba · Correo desactivado</span>{% endif %}
                 {% endif %}
                 <button class="btn btn-outline-dark fw-semibold px-3" id="btnPreview" type="button">
                   Vista previa
@@ -986,10 +986,10 @@
                 <button class="btn btn-outline-secondary fw-semibold px-3" id="btnSoloGuardarPdf" type="submit" value="solo_guardar">
                   {{ 'Emitir certificado' if nube else 'Solo generar PDF' }}
                 </button>
-                <button class="btn btn-corp-primary fw-bold px-4" id="btnGuardarBorrador" type="submit" value="outlook_borrador" {% if modo_web %}hidden{% endif %}>
-                  Guardar borrador
+                <button class="btn btn-corp-primary fw-bold px-4" id="btnGuardarBorrador" type="submit" value="{{ 'eml' if nube else 'outlook_borrador' }}" {% if modo_web and not pdf_nube %}hidden{% endif %}>
+                  {{ 'Descargar borrador' if nube else 'Guardar borrador' }}
                 </button>
-                <button class="btn btn-outline-dark fw-semibold px-4" id="btnEnviarDirecto" type="submit" value="outlook_enviar" {% if modo_web %}hidden{% endif %}>
+                <button class="btn btn-outline-dark fw-semibold px-4" id="btnEnviarDirecto" type="submit" value="{{ 'smtp' if nube else 'outlook_enviar' }}" {% if modo_web and not smtp_nube %}hidden{% endif %}>
                   Enviar directamente
                 </button>
               </div>
@@ -1413,16 +1413,16 @@
             </div>
 
             <!-- BLOQUE 3: RESPALDO Y TRASLADO ENTRE COMPUTADORES (.ZIP) -->
-            <div class="card-section">
+            <div class="card-section"{% if nube and not respaldo_nube %} hidden{% endif %}>
               <div class="card-header">
-                <span>{% if modo_web %}Respaldo del piloto (.zip){% else %}3. Copia de Seguridad y Traslado a Otro Computador (Backup Completo .zip){% endif %}</span>
+                <span>{% if nube %}Respaldo en línea (.zip){% elif modo_web %}Respaldo del piloto (.zip){% else %}3. Copia de Seguridad y Traslado a Otro Computador (Backup Completo .zip){% endif %}</span>
                 <span class="badge bg-light text-dark border">Base de datos · Firmas · Clientes · PDFs</span>
               </div>
               <div class="card-body d-flex flex-wrap align-items-center justify-content-between gap-3">
                 <div style="max-width: 680px;">
                   <div class="fw-semibold mb-1">Empaqueta o restaura todo tu sistema en un solo archivo <code>.zip</code></div>
                   <p class="small text-muted mb-0">
-                    {% if modo_web %}Incluye la auditoría, los consecutivos, los protocolos, los clientes y los PDF del piloto. Puedes restaurarlo en esta misma instalación.{% else %}Incluye la base de datos de auditoría, consecutivos, revisiones del formato, firmas digitales, sello, protocolos, clientes y todos los certificados PDF archivados. Ideal para copias mensuales o para migrar el <code>.exe</code> a otro computador sin perder historial.{% endif %}
+                    {% if nube %}Incluye certificados, datos de auditoría, clientes e imágenes referenciadas. Se restaura en una base de TiDB recién inicializada.{% elif modo_web %}Incluye la auditoría, los consecutivos, los protocolos, los clientes y los PDF del piloto. Puedes restaurarlo en esta misma instalación.{% else %}Incluye la base de datos de auditoría, consecutivos, revisiones del formato, firmas digitales, sello, protocolos, clientes y todos los certificados PDF archivados. Ideal para copias mensuales o para migrar el <code>.exe</code> a otro computador sin perder historial.{% endif %}
                   </p>
                 </div>
                 <div class="d-flex flex-wrap gap-2">
@@ -1465,9 +1465,11 @@
   <script{% if nube %} nonce="{{ nonce }}"{% endif %}>
     const modoWeb = document.body.dataset.modoWeb === 'si';
     const nube = document.body.dataset.nube === 'si';
+    const pdfNube = document.body.dataset.pdfNube === 'si';
+    const smtpNube = document.body.dataset.smtpNube === 'si';
     if (nube) {
-      document.querySelectorAll('.firma-input').forEach(campo => { campo.hidden = true; });
-      document.getElementById('btnExportarBackupZip').closest('.card-section').hidden = true;
+      const cargaImagenes = document.querySelector('label[for="selloInputArchivo"]:not(.d-none)');
+      if (!cargaImagenes) document.querySelectorAll('.firma-input').forEach(campo => { campo.hidden = true; });
     }
     let BOOTSTRAP = null;
     let paginaHistorial = 1;
@@ -2215,7 +2217,7 @@
       const emitidos = lista.filter(i => i.estado_certificado !== 'ANULADO').length;
       const anulados = lista.filter(i => i.estado_certificado === 'ANULADO').length;
       const enviados = lista.filter(i => i.estado_correo === 'ENVIADO').length;
-      const borradores = lista.filter(i => i.estado_correo === 'BORRADOR_OUTLOOK').length;
+      const borradores = lista.filter(i => ['BORRADOR_OUTLOOK', 'BORRADOR_WEB'].includes(i.estado_correo)).length;
       const eto = lista.filter(i => String(i.metodo || '').toUpperCase() === 'ETO').length;
       const vapor = lista.filter(i => String(i.metodo || '').toUpperCase() === 'VAPOR').length;
 
@@ -2316,6 +2318,8 @@
         const labelMail = {
           ENVIADO: 'ENVIADO',
           BORRADOR_OUTLOOK: 'BORRADOR',
+          BORRADOR_WEB: 'BORRADOR',
+          ENVIO_PARCIAL: 'ENVÍO PARCIAL',
           SOLO_GUARDADO: 'ARCHIVADO',
           ERROR: 'ERROR ENVÍO',
           PENDIENTE: 'PENDIENTE',
@@ -2356,9 +2360,12 @@
           <td class="text-end text-nowrap">
             <div class="btn-group btn-group-sm" role="group">
               <a class="btn btn-outline-dark" href="/api/certificados/${item.id}/${nube ? 'documento' : 'pdf'}" target="_blank">${nube ? 'Documento' : modoWeb && item.estado_certificado === 'ANULADO' ? 'PDF original' : 'PDF'}</a>
+              ${pdfNube ? `<a class="btn btn-outline-dark" href="/api/certificados/${item.id}/pdf">PDF</a>` : ''}
               <button class="btn btn-outline-secondary btn-duplicar" data-id="${item.id}" type="button">Reutilizar</button>
               ${item.estado_certificado !== 'ANULADO' ? `
                 ${modoWeb ? '' : `<button class="btn btn-outline-primary btn-reenviar" data-id="${item.id}" data-correo="${item.correo_destino || ''}" type="button">Correo</button>`}
+                ${pdfNube ? `<button class="btn btn-outline-primary btn-correo-nube" data-id="${item.id}" data-modo="eml" type="button">Borrador</button>` : ''}
+                ${smtpNube ? `<button class="btn btn-outline-primary btn-correo-nube" data-id="${item.id}" data-modo="smtp" type="button">Enviar</button>` : ''}
                 <button class="btn btn-outline-danger btn-anular" data-id="${item.id}" data-consecutivo="${item.consecutivo}" type="button">Anular</button>
               ` : ''}
             </div>
@@ -2383,6 +2390,24 @@
           const res = await resp.json();
           mostrarAlerta(res.ok ? 'success' : 'danger', res.detalle_correo || res.error);
           cargarHistorial();
+        });
+      });
+
+      tbody.querySelectorAll('.btn-correo-nube').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const fila = data.items.find(item => String(item.id) === btn.dataset.id);
+          const correo = prompt('Correo de destino:', fila?.correo_destino || '');
+          if (!correo || (btn.dataset.modo === 'smtp' && !confirm(`¿Enviar el certificado a ${correo} y a las copias configuradas?`))) return;
+          btn.disabled = true;
+          try {
+            const resultado = await despacharNube(btn.dataset.id, btn.dataset.modo, correo);
+            mostrarAlerta(resultado.ok ? 'success' : 'warning', resultado.detalle_correo);
+            await cargarHistorial();
+          } catch (error) {
+            mostrarAlerta('danger', error.message);
+          } finally {
+            btn.disabled = false;
+          }
         });
       });
 
@@ -2919,7 +2944,10 @@
       const archivo = e.target.files?.[0];
       e.target.value = '';
       if (!archivo) return;
-      if (!confirm('¿Restaurar esta copia de seguridad? Se actualizarán los datos locales, firmas, clientes y PDFs con el contenido del archivo .zip.')) return;
+      const confirmacion = nube
+        ? '¿Restaurar esta copia de seguridad en la base de datos en línea? La base debe estar vacía e inicializada.'
+        : '¿Restaurar esta copia de seguridad? Se actualizarán los datos locales, firmas, clientes y PDFs con el contenido del archivo .zip.';
+      if (!confirm(confirmacion)) return;
       const formData = new FormData();
       formData.append('archivo', archivo);
       try {
@@ -3024,14 +3052,38 @@
       modalPreview.show();
     });
 
+    async function despacharNube(id, modo, correo, copia) {
+      const resp = await fetch(`/api/certificados/${id}/reenviar`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ modo_correo: modo, correo_destino: correo, correo_cc: copia }),
+      });
+      if (resp.ok && modo === 'eml' && resp.headers.get('Content-Type')?.includes('message/rfc822')) {
+        const url = URL.createObjectURL(await resp.blob());
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = resp.headers.get('Content-Disposition')?.match(/filename="?([^";]+)/)?.[1] || 'certificado.eml';
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        return { ok: true, detalle_correo: 'Borrador descargado. Ábrelo con tu cliente de correo.' };
+      }
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data.error || 'No se pudo preparar el correo.');
+      return data;
+    }
+
     document.getElementById('formCertificado').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const btn = modoWeb
+      const btn = modoWeb && !nube
         ? document.getElementById('btnSoloGuardarPdf')
         : e.submitter || document.getElementById('btnGuardarBorrador');
       if (btn.disabled) return;
-      const payload = { ...recolectarPayload(), modo_correo: btn.value };
-      if (btn.value === 'outlook_enviar' &&
+      const payload = { ...recolectarPayload(), modo_correo: nube ? 'solo_guardar' : btn.value };
+      if (nube && btn.value !== 'solo_guardar' && !payload.correo_destino) {
+        mostrarAlerta('danger', 'Ingresa un correo de destino.');
+        return;
+      }
+      if (['outlook_enviar', 'smtp'].includes(btn.value) &&
           !confirm(`¿Enviar el certificado directamente a ${payload.correo_destino || 'el destinatario indicado'}?`)) return;
 
       const botones = e.currentTarget.querySelectorAll('button[type="submit"]');
@@ -3049,12 +3101,23 @@
           mostrarAlerta('danger', data.error);
           return;
         }
-        const tipo = data.estado_correo === 'ERROR' ? 'warning' : 'success';
+        let tipo = data.estado_correo === 'ERROR' ? 'warning' : 'success';
+        let detalle = data.detalle_correo;
+        if (nube && btn.value !== 'solo_guardar') {
+          try {
+            const despacho = await despacharNube(data.id, btn.value, payload.correo_destino, payload.correo_cc);
+            tipo = despacho.ok ? 'success' : 'warning';
+            detalle = despacho.detalle_correo;
+          } catch (error) {
+            tipo = 'warning';
+            detalle = 'La emisión quedó guardada. ' + error.message;
+          }
+        }
         mostrarAlerta(
           tipo,
           `<strong>Certificado ${data.consecutivo} emitido y registrado en auditoría.</strong><br>` +
           (modoWeb ? '' : `Archivo PDF: <code>${data.pdf_path}</code><br>`) +
-          `Despacho (${data.estado_correo}): ${data.detalle_correo} ` +
+          `${detalle} ` +
           `— <a href="${data.documento_url}" target="_blank" class="alert-link">${nube ? 'Abrir documento' : 'Abrir PDF Oficial'}</a>`
         );
         document.getElementById('consecutivo').value = data.siguiente_consecutivo;

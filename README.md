@@ -48,17 +48,54 @@ muestran con su motivo de anulación.
    desde dos sesiones simultáneas y confirma que cada una recibe un
    consecutivo distinto. Verifica que los datos sigan tras un nuevo despliegue.
 
-La vista previa usa un acceso compartido. Antes de usar datos reales hace falta
-acceso por usuario y una migración validada del historial. El correo SMTP, las
-imágenes de firma personal y la restauración ZIP están fuera de esta modalidad.
-Los nombres y cargos de firmantes sí se conservan; los Excel se generan en cada
-descarga y el maestro importado se conserva como texto estructurado.
+Los Excel se generan en cada descarga y el maestro importado se conserva como
+texto estructurado. La copia ZIP web se restaura en una base de TiDB recién
+inicializada. Puede incluir firmas y sellos históricos de R2 y admite hasta 3,9 MB
+comprimidos. Los respaldos del ejecutable local usan otro formato.
+
+### Acceso corporativo sin contraseña de la aplicación
+
+Conecta el dominio corporativo al proyecto de Vercel y protégelo con una
+aplicación de Cloudflare Access de tipo **Self-hosted**. Usa una política
+**Allow** para el grupo corporativo autorizado y su proveedor de identidad.
+Configura en Vercel:
+
+| Variable | Valor |
+|---|---|
+| `CF_ACCESS_TEAM_URL` | URL del equipo, como `https://mi-equipo.cloudflareaccess.com` |
+| `CF_ACCESS_AUD` | Application Audience (AUD) Tag de la aplicación |
+
+Tras un nuevo despliegue, abre el dominio protegido. Cloudflare puede pedir la
+sesión corporativa; la aplicación ya no abre su cuadro de usuario y contraseña.
+La URL directa de Vercel responde 403 sin un token firmado para esta aplicación.
+Mientras no se configure Access, se usa el acceso compartido del piloto.
+
+### PDF bajo demanda y correo
+
+Activa Cloudflare Browser Run y configura `CF_BROWSER_ACCOUNT_ID` y
+`CF_BROWSER_TOKEN` con un token limitado a **Browser Rendering – Edit**.
+El HTML del documento se envía a ese servicio para renderizar el PDF bajo
+demanda. El archivo se descarga o se adjunta al correo sin guardarse en TiDB.
+El borrador se descarga en formato `.eml` para abrirlo en el cliente de correo.
+
+Para activar el envío, añade estas variables sensibles en Vercel:
+
+| Variable | Valor |
+|---|---|
+| `SMTP_HOST` | Servidor SMTP del buzón |
+| `SMTP_PORT` | Puerto SSL/TLS, `465` para la cuenta de prueba de Sterinova |
+| `SMTP_USER` | Cuenta remitente |
+| `SMTP_PASSWORD` | Contraseña del buzón |
+| `SMTP_TEST_TO` | Opcional. Único destinatario permitido en la prueba, sin copias |
+
+El SMTP registra la aceptación del proveedor, que puede diferir de la entrega
+al buzón final. Prueba el envío con datos ficticios antes de usar datos reales.
 
 ### Sello opcional en Cloudflare R2
 
 Crea un bucket R2 privado y credenciales S3 limitadas a ese bucket. Añade
 `R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_ACCESS_KEY_ID` y `R2_SECRET_ACCESS_KEY` en
-Vercel. Con las cuatro variables activas, **Cambiar imagen de sello** acepta
+Vercel. Con las cuatro variables activas se pueden cargar sellos y firmas como
 PNG o JPEG de hasta 2 MB. TiDB conserva el identificador SHA-256 con su
 extensión. El certificado registra ese identificador al emitirlo, de modo que
 un cambio de sello no modifica la imagen de certificados anteriores.

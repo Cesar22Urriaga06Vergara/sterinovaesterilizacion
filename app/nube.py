@@ -7,6 +7,7 @@ from urllib.parse import urlsplit
 
 from flask import Response, g, jsonify, request
 from werkzeug.local import LocalProxy
+from app.acceso_cloudflare import configuracion_acceso, validar_acceso
 
 from app.clientes_excel import (
     cargar_catalogo_materiales,
@@ -16,20 +17,36 @@ from app.clientes_excel import (
 from app.config import load_config
 from app.main import create_app
 from app.sellos_r2 import configurar_sellos
+from app.servicios_nube import configurar_pdf, configurar_smtp
 from app.tidb import AuditoriaTiDB, ConexionAuditoria, conectar
 
 
 def crear_app_nube():
     config = LocalProxy(lambda: g.config_piloto)
+    remitente, enviar_smtp = configurar_smtp()
     app = create_app(
         config, modo_web=True, nube=True,
         repositorio=AuditoriaTiDB(config), sellos=configurar_sellos(),
+        render_pdf=configurar_pdf(), enviar_smtp=enviar_smtp, remitente=remitente,
     )
     app.config["MAX_CONTENT_LENGTH"] = 4_000_000
 
     @app.before_request
     def abrir_solicitud():
         g.nonce = secrets.token_urlsafe(24)
+        acceso = configuracion_acceso()
+        if acceso is not None:
+            if not acceso:
+                return jsonify(error="El acceso corporativo todavía no está configurado."), 503
+            if not validar_acceso(request.headers.get("Cf-Access-Jwt-Assertion"), *acceso):
+                return jsonify(error="Abre el sistema desde el dominio corporativo protegido por Cloudflare Access."), 403
+        else:
+            rechazo = comprobar_acceso_piloto()
+            if rechazo is not None:
+                return rechazo
+        return abrir_datos()
+
+    def comprobar_acceso_piloto():
         usuario = os.getenv("PILOTO_USUARIO", "")
         clave = os.getenv("PILOTO_CLAVE", "")
         if not usuario or len(clave) < 20:
@@ -44,6 +61,9 @@ def crear_app_nube():
             return Response("Acceso al piloto de Sterinova", 401, {
                 "WWW-Authenticate": 'Basic realm="Sterinova", charset="UTF-8"',
             })
+        return None
+
+    def abrir_datos():
         if request.endpoint in {None, "index", "static"}:
             return None
         escritura = request.method not in {"GET", "HEAD", "OPTIONS"}

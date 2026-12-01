@@ -4,3 +4,4 @@ python-dotenv>=1.0,<2.0
 PyMySQL>=1.1,<2.0
 certifi
 boto3>=1.35,<2.0
+PyJWT[crypto]>=2.10,<3

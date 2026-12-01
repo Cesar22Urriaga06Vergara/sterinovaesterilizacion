@@ -11,6 +11,74 @@ from app.main import create_app
 
 
 class TestDocumentoNube(unittest.TestCase):
+    def test_acceso_corporativo_valida_firma_y_audiencia_sin_prompt_basico(self):
+        import time
+        import jwt
+        from cryptography.hazmat.primitives.asymmetric import rsa
+        from app.nube import crear_app_nube
+
+        privada = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        dominio = "pruebas.cloudflareaccess.com"
+        claims = {"iss": f"https://{dominio}", "aud": "aud-test", "sub": "usuario",
+                  "email": "usuario@example.com", "exp": int(time.time()) + 120}
+        token = jwt.encode(claims, privada, algorithm="RS256", headers={"kid": "prueba"})
+        otro = jwt.encode({**claims, "aud": "otra-app"}, privada, algorithm="RS256", headers={"kid": "prueba"})
+        variables = {"CF_ACCESS_TEAM_URL": f"https://{dominio}", "CF_ACCESS_AUD": "aud-test"}
+        cliente_claves = MagicMock()
+        cliente_claves.get_signing_key_from_jwt.return_value.key = privada.public_key()
+        with patch.dict("os.environ", variables), patch("app.acceso_cloudflare.claves_equipo", return_value=cliente_claves):
+            client = crear_app_nube().test_client()
+            anonimo = client.get("/")
+            self.assertEqual(anonimo.status_code, 403)
+            self.assertNotIn("WWW-Authenticate", anonimo.headers)
+            self.assertEqual(client.get("/", headers={"Cf-Access-Jwt-Assertion": otro}).status_code, 403)
+            self.assertEqual(client.get("/", headers={"Cf-Access-Jwt-Assertion": token}).status_code, 200)
+
+    def test_respaldo_en_linea_conserva_texto_e_imagenes_por_id(self):
+        from app.respaldo_nube import TABLAS, empaquetar_respaldo, leer_respaldo
+
+        imagen = b"imagen ficticia"
+        id_ = sha256(imagen).hexdigest() + ".png"
+        datos = {tabla: [] for tabla in TABLAS}
+        datos["firmas_config"] = [{"nombre_archivo": id_}]
+        sellos = MagicMock()
+        sellos.leer.return_value = imagen
+        respaldo = empaquetar_respaldo(datos, sellos)
+        tablas, imagenes = leer_respaldo(respaldo.getvalue())
+        self.assertEqual(tablas, datos)
+        self.assertEqual(imagenes, {id_: imagen})
+        sellos.leer.return_value = b"corrompido"
+        with self.assertRaisesRegex(ValueError, "no coincide"):
+            leer_respaldo(empaquetar_respaldo(datos, sellos).getvalue())
+
+    def test_descarga_borrador_y_envio_con_pdf_renderizado(self):
+        import email
+        from email.policy import default
+
+        carpeta = self.enterContext(tempfile.TemporaryDirectory())
+        config = load_config(Path(carpeta), copiar_protocolos=False)
+        render = MagicMock(return_value=b"%PDF-ficticio")
+        smtp = MagicMock(return_value={})
+        client = create_app(config, modo_web=True, nube=True, render_pdf=render,
+                            enviar_smtp=smtp, remitente="remitente@example.com").test_client()
+        emision = client.post("/api/certificados", json={
+            "cliente_nombre": "Prueba", "fecha_esterilizacion": "2026-11-26",
+            "vigencia_meses": 6, "correo_destino": "destinatario@example.com",
+            "materiales": [{"descripcion": "Material ficticio"}],
+        })
+        self.assertEqual(emision.status_code, 200)
+        api = f"/api/certificados/{emision.json['id']}"
+        borrador = client.post(api + "/reenviar", json={"modo_correo": "eml"})
+        self.assertEqual(borrador.status_code, 200)
+        mensaje = email.message_from_bytes(borrador.data, policy=default)
+        self.assertEqual(mensaje["To"], "destinatario@example.com")
+        self.assertEqual(next(mensaje.iter_attachments()).get_payload(decode=True), b"%PDF-ficticio")
+        smtp.assert_not_called()
+        envio = client.post(api + "/reenviar", json={"modo_correo": "smtp"})
+        self.assertEqual(envio.json["estado_correo"], "ENVIADO")
+        smtp.assert_called_once()
+        self.assertFalse(list(config.pdf_dir.rglob("*.pdf")))
+
     def test_sello_con_identificador_y_version_historica(self):
         carpeta = self.enterContext(tempfile.TemporaryDirectory())
         config = load_config(Path(carpeta), copiar_protocolos=False)
